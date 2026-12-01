@@ -1,0 +1,247 @@
+---
+import Icon from './Icon.astro';
+import { profile } from '../data/site';
+import { url } from '../scripts/url';
+
+const links = [
+  { href: '#about', label: 'About' },
+  { href: '#research', label: 'Research' },
+  { href: '#work', label: 'Built' },
+  { href: '#experience', label: 'Experience' },
+  { href: '#learning', label: 'Learning' },
+  { href: '#contact', label: 'Contact' },
+];
+---
+
+<header class="nav" data-nav>
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top" aria-label="Back to top">
+      <span class="brand-mark" aria-hidden="true">
+        <i></i><i></i><i></i>
+      </span>
+      <span class="brand-word">{profile.nickname}<b>.</b></span>
+    </a>
+
+    <nav aria-label="Sections">
+      <ul class="nav-links" id="nav-links">
+        {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+      </ul>
+    </nav>
+
+    <div class="nav-actions">
+      <a class="btn btn-sm cv-btn" href={url(profile.cv)} target="_blank" rel="noopener">
+        <Icon name="file" size={15} /> CV
+      </a>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch colour theme">
+        <Icon name="sun" class="i-sun" />
+        <Icon name="moon" class="i-moon" />
+      </button>
+      <button class="icon-btn menu-btn" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu" data-menu>
+        <Icon name="menu" class="i-open" />
+        <Icon name="close" class="i-close" />
+      </button>
+    </div>
+  </div>
+</header>
+
+<style>
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    border-bottom: 1px solid transparent;
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .nav.is-scrolled {
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter: blur(14px) saturate(1.4);
+    border-bottom-color: var(--line);
+  }
+  .nav-inner {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    height: 4.25rem;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    text-decoration: none;
+  }
+  /* three slanted rules — a nod to the striped "M" in the logo */
+  .brand-mark {
+    display: inline-flex;
+    gap: 3px;
+    height: 1.2rem;
+    transform: skewX(-18deg);
+  }
+  .brand-mark i {
+    width: 3px;
+    height: 100%;
+    background: var(--accent);
+    border-radius: 1px;
+  }
+  .brand-word {
+    font-family: var(--font-serif);
+    font-size: 1.45rem;
+    line-height: 1;
+  }
+  .brand-word b {
+    color: var(--accent);
+    font-weight: 400;
+  }
+
+  nav {
+    margin-left: auto;
+  }
+  .nav-links {
+    display: flex;
+    gap: 0.25rem;
+  }
+  .nav-links a {
+    display: block;
+    padding: 0.4rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.88rem;
+    color: var(--text-2);
+    text-decoration: none;
+  }
+  .nav-links a:hover,
+  .nav-links a.is-active {
+    color: var(--text);
+    background: var(--accent-soft);
+  }
+
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .icon-btn {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: transparent;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .icon-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .icon-btn :global(svg) {
+    width: 1.05rem;
+    height: 1.05rem;
+  }
+  :global([data-theme='dark']) .icon-btn :global(.i-moon),
+  :global([data-theme='light']) .icon-btn :global(.i-sun) {
+    display: none;
+  }
+  .menu-btn {
+    display: none;
+  }
+  .menu-btn :global(.i-close),
+  .menu-btn[aria-expanded='true'] :global(.i-open) {
+    display: none;
+  }
+  .menu-btn[aria-expanded='true'] :global(.i-close) {
+    display: block;
+  }
+
+  @media (max-width: 900px) {
+    .menu-btn {
+      display: grid;
+    }
+    nav {
+      margin-left: auto;
+    }
+    .nav-links {
+      position: absolute;
+      top: calc(100% + 0.5rem);
+      right: var(--gutter);
+      left: var(--gutter);
+      flex-direction: column;
+      gap: 0;
+      padding: 0.5rem;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      background: var(--bg-elev);
+      box-shadow: var(--shadow);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-6px);
+      transition: opacity 0.2s, transform 0.2s, visibility 0.2s;
+    }
+    .nav-links.is-open {
+      opacity: 1;
+      visibility: visible;
+      transform: none;
+    }
+    .nav-links a {
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius-sm);
+      font-size: 1rem;
+    }
+  }
+  @media (max-width: 420px) {
+    .cv-btn {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  const nav = document.querySelector<HTMLElement>('[data-nav]')!;
+  const onScroll = () => nav.classList.toggle('is-scrolled', window.scrollY > 8);
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  // Theme toggle
+  document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
+    const root = document.documentElement;
+    const next = root.dataset.theme === 'light' ? 'dark' : 'light';
+    root.dataset.theme = next;
+    try {
+      localStorage.setItem('theme', next);
+    } catch (_) {}
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'light' ? '#f5f4ef' : '#0a0c0c');
+  });
+
+  // Mobile menu
+  const btn = document.querySelector<HTMLButtonElement>('[data-menu]')!;
+  const list = document.getElementById('nav-links')!;
+  const setOpen = (open: boolean) => {
+    btn.setAttribute('aria-expanded', String(open));
+    btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    list.classList.toggle('is-open', open);
+  };
+  btn.addEventListener('click', () => setOpen(btn.getAttribute('aria-expanded') !== 'true'));
+  list.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('a')) setOpen(false);
+  });
+  document.addEventListener('keydown', (e) => e.key === 'Escape' && setOpen(false));
+
+  // Highlight the section in view
+  const links = new Map(
+    [...list.querySelectorAll<HTMLAnchorElement>('a')].map((a) => [a.getAttribute('href')!.slice(1), a]),
+  );
+  const spy = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        links.forEach((a) => a.classList.remove('is-active'));
+        links.get(e.target.id)?.classList.add('is-active');
+      }
+    },
+    { rootMargin: '-45% 0px -50% 0px' },
+  );
+  links.forEach((_, id) => {
+    const el = document.getElementById(id);
+    if (el) spy.observe(el);
+  });
+</script>

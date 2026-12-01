@@ -1,0 +1,205 @@
+---
+import { getImage } from 'astro:assets';
+import Icon from './Icon.astro';
+import { certificates, shortCourses, shortCoursesRecord } from '../data/site';
+import { url } from '../scripts/url';
+
+const images = import.meta.glob<{ default: ImageMetadata }>('../assets/certs/*.{png,jpg}', { eager: true });
+const certImage = (name: string) => Object.entries(images).find(([k]) => k.includes(`/${name}.`))![1].default;
+
+const certs = await Promise.all(
+  certificates.map(async (c) => {
+    const src = certImage(c.image);
+    const thumb = await getImage({ src, width: 640, format: 'webp', quality: 78 });
+    const full = await getImage({ src, width: 1600, format: 'webp', quality: 85 });
+    return { ...c, thumb, full };
+  }),
+);
+---
+
+<section class="section" id="learning">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <p class="eyebrow"><b>05</b> Learning</p>
+      <h2 class="h-display">Still <em>studying</em>, on purpose.</h2>
+    </div>
+
+    <div class="learn-grid">
+      <div class="certs">
+        <h3 class="col-head mono">Certificates</h3>
+        {
+          certs.map((c) => (
+            <article class="cert card" data-reveal>
+              <button
+                class="cert-thumb"
+                type="button"
+                data-lightbox={c.full.src}
+                data-title={c.title}
+                aria-label={`Enlarge certificate: ${c.title}`}
+              >
+                <img src={c.thumb.src} width={c.thumb.attributes.width} height={c.thumb.attributes.height} alt="" loading="lazy" decoding="async" />
+              </button>
+              <div class="cert-body">
+                <p class="cert-issuer mono">{c.issuer} · {c.date}</p>
+                <h4>{c.title}</h4>
+                <div class="cert-links">
+                  <a class="link-arrow" href={c.verify} target="_blank" rel="noopener">Verify <Icon name="arrow" /></a>
+                  <a class="link-arrow" href={url(c.pdf)} target="_blank" rel="noopener">PDF <Icon name="arrow" /></a>
+                </div>
+              </div>
+            </article>
+          ))
+        }
+      </div>
+
+      <div class="courses" data-reveal>
+        <div class="col-head-row">
+          <h3 class="col-head mono">DeepLearning.AI short courses</h3>
+          <span class="mono done">{shortCourses.length} completed</span>
+        </div>
+        <ul class="course-list card">
+          {
+            shortCourses.map((c) => (
+              <li>
+                <span class="tick" aria-hidden="true"><Icon name="check" size={14} /></span>
+                <div>
+                  <a href={c.href} target="_blank" rel="noopener">{c.title}</a>
+                  <p class="mono">
+                    {c.partner} · {c.length} · {c.level}
+                  </p>
+                </div>
+              </li>
+            ))
+          }
+        </ul>
+        <p class="note">
+          Completed on DeepLearning.AI's free plan, which now reserves certificates for paid members.{' '}
+          <a href={url(shortCoursesRecord)} target="_blank" rel="noopener">See my completion record (PDF)</a>.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .learn-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(2rem, 4vw, 3.5rem);
+    align-items: start;
+  }
+  .col-head {
+    margin-bottom: 1rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  .col-head-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+  }
+  .done {
+    font-size: 0.72rem;
+    color: var(--accent);
+  }
+
+  .certs {
+    display: grid;
+    gap: 1rem;
+  }
+  .cert {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    overflow: hidden;
+  }
+  .cert-thumb {
+    padding: 0;
+    border: 0;
+    border-right: 1px solid var(--line);
+    background: var(--bg-sunk);
+    cursor: zoom-in;
+  }
+  .cert-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s var(--ease);
+  }
+  .cert-thumb:hover img {
+    transform: scale(1.04);
+  }
+  .cert-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 1.1rem 1.2rem;
+  }
+  .cert-issuer {
+    font-size: 0.7rem;
+    color: var(--text-3);
+  }
+  .cert h4 {
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .cert-links {
+    display: flex;
+    gap: 1rem;
+    margin-top: auto;
+    padding-top: 0.4rem;
+  }
+
+  .course-list li {
+    display: grid;
+    grid-template-columns: 1.6rem 1fr;
+    gap: 0.6rem;
+    padding: 0.95rem 1.2rem;
+  }
+  .course-list li + li {
+    border-top: 1px solid var(--line);
+  }
+  .tick {
+    display: grid;
+    place-items: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    margin-top: 0.1rem;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .course-list a {
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .course-list p {
+    margin-top: 0.15rem;
+    font-size: 0.72rem;
+    color: var(--text-3);
+  }
+  .note {
+    margin-top: 0.9rem;
+    font-size: 0.86rem;
+    color: var(--text-3);
+  }
+
+  @media (max-width: 900px) {
+    .learn-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 480px) {
+    .cert {
+      grid-template-columns: 1fr;
+    }
+    .cert-thumb {
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+      aspect-ratio: 22 / 17;
+    }
+  }
+</style>

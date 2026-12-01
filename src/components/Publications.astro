@@ -1,0 +1,460 @@
+---
+import Icon from './Icon.astro';
+import { publications, ME, socials, scholar, profile } from '../data/site';
+import type { Publication } from '../data/site';
+
+const featured = publications.filter((p) => p.featured);
+const earlier = publications.filter((p) => !p.featured);
+
+const types = ['All', 'Journal', 'Conference', 'Workshop', 'Preprint'] as const;
+const count = (t: string) => (t === 'All' ? earlier.length : earlier.filter((p) => p.status === t).length);
+const scholarLink = socials.find((s) => s.key === 'scholar')!;
+const rg = socials.find((s) => s.key === 'researchgate')!;
+const position = (p: Publication) => {
+  const i = p.authors.indexOf(ME);
+  return i === 0 ? 'First author' : `Author ${i + 1} of ${p.authors.length}`;
+};
+---
+
+<section class="section" id="research">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <p class="eyebrow"><b>02</b> Research</p>
+      <h2 class="h-display">From a <em>question</em> to a working model.</h2>
+      <p class="lede">
+        I'm currently working on world models for autonomous driving. Earlier papers cover knowledge-enhanced captioning for
+        disaster imagery, rule-guided clustering, multimodal datasets for low-resource Bangla, and the security of AI-assisted
+        software. Each paper has a small animated sketch of its core idea.
+      </p>
+    </div>
+
+    <dl class="scholar card" data-reveal>
+      <div><dt>Citations</dt><dd>{scholar.citations}</dd></div>
+      <div><dt>h-index</dt><dd>{scholar.hIndex}</dd></div>
+      <div><dt>i10-index</dt><dd>{scholar.i10Index}</dd></div>
+      <div class="scholar-src">
+        <a class="link-arrow" href={scholarLink.href} target="_blank" rel="noopener">Google Scholar <Icon name="arrow" /></a>
+        <a class="link-arrow" href={rg.href} target="_blank" rel="noopener">ResearchGate <Icon name="arrow" /></a>
+        <span class="mono">as of {scholar.asOf}</span>
+      </div>
+    </dl>
+
+    <!-- Current focus -->
+    <div class="focus-head" data-reveal>
+      <span class="live" aria-hidden="true"></span>
+      <h3 class="mono">Current focus · {profile.now}</h3>
+    </div>
+    <div class="focus">
+      {
+        featured.map((p) => (
+          <article class="focus-card card" id={p.id} data-reveal>
+            <figure class="focus-fig">
+              <canvas data-figure={p.figure.kind} role="img" aria-label={`Animated sketch: ${p.figure.caption}`} />
+              <figcaption>{p.figure.caption}</figcaption>
+            </figure>
+            <div class="focus-body">
+              <p class="focus-meta mono">
+                {p.year} · {p.status} · {position(p)}
+              </p>
+              <h4 class="focus-title">{p.title}</h4>
+              <p class="pub-summary">{p.summary}</p>
+              <p class="pub-authors">
+                {p.authors.map((a, i) => (
+                  <>
+                    {a === ME ? <strong>{a}</strong> : a}
+                    {i < p.authors.length - 1 ? ', ' : ''}
+                  </>
+                ))}
+              </p>
+              <div class="pub-links">
+                {p.links.map((l) => (
+                  <a class="btn btn-sm btn-primary" href={l.href} target="_blank" rel="noopener">
+                    Read on {l.label} <Icon name="arrow" size={14} />
+                  </a>
+                ))}
+              </div>
+              {p.built && (
+                <p class="built">
+                  <span class="mono">Built from this</span>
+                  {p.built.map((b) => (
+                    <a class="link-arrow" href={b.href} target="_blank" rel="noopener">
+                      {b.label} <Icon name="arrow" />
+                    </a>
+                  ))}
+                </p>
+              )}
+            </div>
+          </article>
+        ))
+      }
+    </div>
+
+    <!-- Earlier papers -->
+    <div class="list-head" data-reveal>
+      <h3 class="list-title">Earlier papers</h3>
+      <div class="chips" role="group" aria-label="Filter by type">
+        {
+          types.map((t, i) =>
+            count(t) > 0 ? (
+              <button class="chip" type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-pub-filter={t}>
+                {t} <span class="count">{count(t)}</span>
+              </button>
+            ) : null,
+          )
+        }
+      </div>
+    </div>
+
+    <ol class="pubs" data-pubs>
+      {
+        earlier.map((p) => (
+          <li class="pub" data-status={p.status} data-reveal>
+            <div class="pub-meta">
+              <span class="pub-year">{p.year ?? '—'}</span>
+              <span class:list={['badge', p.status.toLowerCase()]}>{p.status}</span>
+              {p.authors[0] === ME && <span class="badge first">First author</span>}
+              {p.citations && <span class="cites mono">{p.citations} citations</span>}
+            </div>
+            <div class="pub-body">
+              <h4 class="pub-title">{p.title}</h4>
+              <p class="pub-summary">{p.summary}</p>
+              <p class="pub-authors">
+                {p.authors.map((a, i) => (
+                  <>
+                    {a === ME ? <strong>{a}</strong> : a}
+                    {i < p.authors.length - 1 ? ', ' : ''}
+                  </>
+                ))}
+              </p>
+              <p class="pub-venue">{p.venue}</p>
+              <div class="pub-links">
+                {p.links.map((l) => (
+                  <a class="link-arrow" href={l.href} target="_blank" rel="noopener">
+                    {l.label} <Icon name="arrow" />
+                  </a>
+                ))}
+              </div>
+            </div>
+            <figure class="pub-fig">
+              <canvas data-figure={p.figure.kind} role="img" aria-label={`Animated sketch: ${p.figure.caption}`} />
+              <figcaption>{p.figure.caption}</figcaption>
+            </figure>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
+
+<style>
+  /* scholar strip */
+  .scholar {
+    display: grid;
+    grid-template-columns: repeat(3, auto) 1fr;
+    align-items: center;
+    gap: 1rem 2.75rem;
+    margin: 0 0 clamp(2.5rem, 5vw, 3.5rem);
+    padding: 1.1rem 1.5rem;
+  }
+  .scholar dt {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  .scholar dd {
+    margin: 0.2rem 0 0;
+    font-family: var(--font-serif);
+    font-size: 2.2rem;
+    line-height: 1;
+  }
+  .scholar-src {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.5rem 1.2rem;
+  }
+  .scholar-src .mono {
+    font-size: 0.7rem;
+    color: var(--text-3);
+  }
+
+  /* current focus */
+  .focus-head {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 1rem;
+  }
+  .focus-head h3 {
+    font-size: 0.74rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .live {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2.2s infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); }
+    70% { box-shadow: 0 0 0 8px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
+  }
+  .focus {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+  .focus-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    scroll-margin-top: 5.5rem;
+  }
+  .focus-card:target {
+    border-color: var(--accent);
+  }
+  .focus-fig {
+    margin: 0;
+    padding: 1rem 1rem 0;
+  }
+  .focus-fig canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--bg-sunk);
+  }
+  .focus-fig figcaption {
+    margin-top: 0.5rem;
+    font-size: 0.78rem;
+    color: var(--text-3);
+  }
+  .focus-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    flex: 1;
+    padding: 1rem 1.4rem 1.4rem;
+  }
+  .focus-meta {
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  .focus-title {
+    margin-top: 0.4rem;
+    font-family: var(--font-serif);
+    font-size: clamp(1.4rem, 2.2vw, 1.7rem);
+    line-height: 1.15;
+  }
+  .focus-body .pub-links {
+    margin-top: auto;
+    padding-top: 1rem;
+  }
+  .built {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 1rem;
+    margin-top: 0.9rem;
+    padding-top: 0.8rem;
+    border-top: 1px dashed var(--line-strong);
+  }
+  .built .mono {
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fig-2);
+  }
+
+  /* earlier papers */
+  .list-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: clamp(3rem, 6vw, 4.5rem) 0 1.25rem;
+  }
+  .list-title {
+    font-family: var(--font-serif);
+    font-size: 1.9rem;
+  }
+  .pubs {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+  .pub {
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1fr) minmax(0, 19rem);
+    grid-template-areas: 'meta body fig';
+    gap: 1.5rem 2rem;
+    align-items: start;
+    padding: 1.8rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .pub-meta { grid-area: meta; }
+  .pub-body { grid-area: body; }
+  .pub-fig {
+    grid-area: fig;
+    margin: 0;
+  }
+  .pub-fig canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--bg-sunk);
+  }
+  .pub-fig figcaption {
+    margin-top: 0.5rem;
+    font-size: 0.76rem;
+    line-height: 1.45;
+    color: var(--text-3);
+  }
+  .pub-summary {
+    margin-top: 0.5rem;
+    color: var(--text-2);
+    font-size: 0.95rem;
+  }
+  .pub[hidden] {
+    display: none;
+  }
+  .pub-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: 0.45rem;
+  }
+  .pub-year {
+    font-family: var(--font-serif);
+    font-size: 1.9rem;
+    line-height: 1;
+    color: var(--text-2);
+  }
+  .badge {
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-2);
+  }
+  .badge.journal,
+  .badge.conference {
+    border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+    color: var(--accent);
+  }
+  .badge.first {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+  .cites {
+    font-size: 0.72rem;
+    color: var(--fig-2);
+  }
+  .pub-title {
+    text-wrap: pretty;
+    font-size: 1.12rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .pub-authors {
+    margin-top: 0.5rem;
+    font-size: 0.9rem;
+    color: var(--text-3);
+  }
+  .pub-authors strong {
+    color: var(--text);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-underline-offset: 0.2em;
+  }
+  .pub-venue {
+    margin-top: 0.3rem;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 1.08rem;
+    color: var(--text-2);
+  }
+  .pub-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.1rem;
+    margin-top: 0.7rem;
+  }
+
+  @media (max-width: 1020px) {
+    .pub {
+      grid-template-columns: 8.5rem minmax(0, 1fr);
+      grid-template-areas: 'meta body' 'meta fig';
+    }
+    .pub-fig {
+      max-width: 26rem;
+    }
+  }
+  @media (max-width: 860px) {
+    .focus {
+      grid-template-columns: 1fr;
+    }
+    .scholar {
+      grid-template-columns: repeat(3, auto);
+    }
+    .scholar-src {
+      grid-column: 1 / -1;
+      justify-content: flex-start;
+    }
+  }
+  @media (max-width: 680px) {
+    .pub {
+      grid-template-columns: 1fr;
+      grid-template-areas: 'meta' 'body' 'fig';
+      gap: 0.8rem;
+    }
+    .pub-fig {
+      max-width: none;
+    }
+    .pub-meta {
+      flex-direction: row;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .pub-year {
+      font-size: 1.4rem;
+    }
+  }
+</style>
+
+<script>
+  import { initFigures } from '../scripts/figures';
+  initFigures();
+
+  const chips = [...document.querySelectorAll<HTMLButtonElement>('[data-pub-filter]')];
+  const items = [...document.querySelectorAll<HTMLElement>('[data-pubs] > li')];
+  chips.forEach((chip) =>
+    chip.addEventListener('click', () => {
+      const f = chip.dataset.pubFilter;
+      chips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+      items.forEach((li) => {
+        li.hidden = f !== 'All' && li.dataset.status !== f;
+        if (!li.hidden) li.classList.add('is-in');
+      });
+    }),
+  );
+</script>

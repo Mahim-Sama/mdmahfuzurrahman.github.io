@@ -1,0 +1,167 @@
+---
+import { profile, education, tests, skills } from '../data/site';
+---
+
+<section class="section" id="about">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <p class="eyebrow"><b>01</b> About</p>
+      <h2 class="h-display">From <em>papers</em> to production code.</h2>
+    </div>
+
+    <div class="about-grid">
+      <div class="about-text" data-reveal>
+        {profile.about.map((p) => <p>{p}</p>)}
+
+        <h3 class="mini-head">Research interests</h3>
+        <ul class="tags interests">
+          {profile.interests.map((i) => <li class="tag">{i}</li>)}
+        </ul>
+      </div>
+
+      <aside class="facts card" data-reveal aria-label="Education and scores">
+        <div class="fact">
+          <p class="fact-k">Education</p>
+          {
+            education.map((e) => (
+              <>
+                <p class="fact-v">{e.degree}</p>
+                <p class="fact-s">{e.school}</p>
+                <p class="fact-s mono">
+                  {e.period} · {e.detail}
+                </p>
+              </>
+            ))
+          }
+        </div>
+        {
+          tests.map((t) => (
+            <div class="fact">
+              <p class="fact-k">{t.name}</p>
+              <p class="fact-v big">{t.score}</p>
+              <p class="fact-s mono">{t.detail}</p>
+            </div>
+          ))
+        }
+        <div class="fact">
+          <p class="fact-k">Based in</p>
+          <p class="fact-v">{profile.location}</p>
+          <p class="fact-s">Open to research collaborations and ML roles</p>
+        </div>
+      </aside>
+    </div>
+
+    <div class="skills" data-reveal>
+      {
+        skills.map((s) => (
+          <div class="skill">
+            <h3 class="mini-head">{s.group}</h3>
+            <ul>
+              {s.items.map((i) => (
+                <li>{i}</li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .about-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: start;
+  }
+  .about-text {
+    display: grid;
+    gap: 1.1rem;
+    font-size: 1.08rem;
+    color: var(--text-2);
+  }
+  .about-text p:first-child {
+    color: var(--text);
+  }
+  .mini-head {
+    margin-top: 0.8rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  .interests .tag {
+    font-size: 0.76rem;
+    padding: 0.3rem 0.7rem;
+  }
+
+  .facts {
+    display: grid;
+  }
+  .fact {
+    padding: 1.3rem 1.4rem;
+  }
+  .fact + .fact {
+    border-top: 1px solid var(--line);
+  }
+  .fact-k {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .fact-v {
+    margin-top: 0.4rem;
+    font-weight: 500;
+  }
+  .fact-v.big {
+    font-family: var(--font-serif);
+    font-size: 2.4rem;
+    font-weight: 400;
+    line-height: 1;
+  }
+  .fact-s {
+    margin-top: 0.2rem;
+    font-size: 0.88rem;
+    color: var(--text-2);
+  }
+  .fact-s.mono {
+    font-size: 0.74rem;
+    color: var(--text-3);
+  }
+
+  .skills {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1px;
+    margin-top: clamp(3rem, 6vw, 4.5rem);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--line);
+    overflow: hidden;
+  }
+  .skill {
+    padding: 1.3rem 1.4rem 1.5rem;
+    background: var(--bg-elev);
+  }
+  .skill .mini-head {
+    margin-top: 0;
+    margin-bottom: 0.75rem;
+  }
+  .skill li {
+    padding: 0.18rem 0;
+    font-size: 0.95rem;
+  }
+
+  @media (max-width: 900px) {
+    .about-grid {
+      grid-template-columns: 1fr;
+    }
+    .skills {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

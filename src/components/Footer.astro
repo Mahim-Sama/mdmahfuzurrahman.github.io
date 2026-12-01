@@ -1,0 +1,30 @@
+---
+import Icon from './Icon.astro';
+import { profile } from '../data/site';
+const year = new Date().getFullYear();
+---
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <p class="mono">© {year} {profile.name} · Built with Astro, hosted on GitHub Pages</p>
+    <a class="link-arrow" href="#top">Back to top <Icon name="up" /></a>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    border-top: 1px solid var(--line);
+    padding-block: 2rem;
+  }
+  .footer-inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+  }
+  .footer p {
+    font-size: 0.74rem;
+    color: var(--text-3);
+  }
+</style>

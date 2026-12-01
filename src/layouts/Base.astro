@@ -1,0 +1,120 @@
+---
+import '../styles/global.css';
+import { profile } from '../data/site';
+import { url } from '../scripts/url';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = `${profile.name} (${profile.nickname}) · ${profile.role}`,
+  description = `${profile.name} — ${profile.role} in ${profile.location}. Multimodal perception, vision-language models and world models. Publications, projects and CV.`,
+} = Astro.props;
+
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const ogImage = new URL(url('favicon/Logo.png'), Astro.site);
+---
+
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content="#0a0c0c" />
+
+    <link rel="icon" href={url('favicon/favicon.ico')} sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href={url('favicon/favicon-32x32.png')} />
+    <link rel="icon" type="image/png" sizes="16x16" href={url('favicon/favicon-16x16.png')} />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary" />
+
+    <script type="application/ld+json" set:html={JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'Person',
+      name: profile.name,
+      alternateName: profile.nickname,
+      jobTitle: profile.role,
+      url: canonical.href,
+      address: { '@type': 'PostalAddress', addressLocality: 'Dhaka', addressCountry: 'BD' },
+      alumniOf: 'Ahsanullah University of Science and Technology',
+      sameAs: [
+        'https://www.linkedin.com/in/mahfuzur-mahim-rahman/',
+        'https://github.com/Mahim-Sama',
+        'https://www.researchgate.net/profile/Md-Mahfuzur-Rahman-32',
+        'https://www.kaggle.com/mahfuzurmahimrahman',
+        'https://huggingface.co/Miham-Sama',
+      ],
+    })} />
+
+    <!-- Apply the saved theme before first paint to avoid a flash. -->
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        root.classList.add('js');
+        let theme = 'dark';
+        try {
+          theme = localStorage.getItem('theme') ||
+            (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        } catch (_) {}
+        root.dataset.theme = theme;
+        document.querySelector('meta[name="theme-color"]')
+          ?.setAttribute('content', theme === 'light' ? '#f5f4ef' : '#0a0c0c');
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <slot />
+
+    <dialog class="lightbox" id="lightbox" aria-label="Certificate preview">
+      <div class="lightbox-bar">
+        <span class="mono" id="lightbox-title"></span>
+        <form method="dialog"><button class="btn btn-sm" aria-label="Close preview">Close</button></form>
+      </div>
+      <img id="lightbox-img" alt="" />
+    </dialog>
+
+    <script>
+      // Reveal-on-scroll
+      const io = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) {
+            if (e.isIntersecting) {
+              e.target.classList.add('is-in');
+              io.unobserve(e.target);
+            }
+          }
+        },
+        { rootMargin: '0px 0px -8% 0px', threshold: 0.05 },
+      );
+      document.querySelectorAll('[data-reveal]').forEach((el) => io.observe(el));
+
+      // Lightbox for certificate thumbnails
+      const dialog = document.getElementById('lightbox') as HTMLDialogElement;
+      const img = document.getElementById('lightbox-img') as HTMLImageElement;
+      const title = document.getElementById('lightbox-title')!;
+      document.addEventListener('click', (ev) => {
+        const trigger = (ev.target as HTMLElement).closest<HTMLElement>('[data-lightbox]');
+        if (trigger) {
+          ev.preventDefault();
+          img.src = trigger.dataset.lightbox!;
+          img.alt = trigger.dataset.title ?? '';
+          title.textContent = trigger.dataset.title ?? '';
+          dialog.showModal();
+        } else if (ev.target === dialog) {
+          dialog.close();
+        }
+      });
+    </script>
+  </body>
+</html>

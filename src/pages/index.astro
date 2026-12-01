@@ -1,0 +1,49 @@
+---
+import Base from '../layouts/Base.astro';
+import Nav from '../components/Nav.astro';
+import Hero from '../components/Hero.astro';
+import About from '../components/About.astro';
+import Experience from '../components/Experience.astro';
+import Work from '../components/Work.astro';
+import Publications from '../components/Publications.astro';
+import Learning from '../components/Learning.astro';
+import Activities from '../components/Activities.astro';
+import Contact from '../components/Contact.astro';
+import Footer from '../components/Footer.astro';
+import { featured } from '../data/site';
+
+// Sum the last-30-day downloads of the model at build time.
+// Falls back to a fixed number if the Hugging Face API is unreachable.
+async function hfDownloads(): Promise<number> {
+  try {
+    const counts = await Promise.all(
+      featured.hfModels.map(async (id) => {
+        const res = await fetch(`https://huggingface.co/api/models/${id}`, { signal: AbortSignal.timeout(8000) });
+        if (!res.ok) return 0;
+        const data = (await res.json()) as { downloads?: number };
+        return data.downloads ?? 0;
+      }),
+    );
+    const total = counts.reduce((a, b) => a + b, 0);
+    return total > 0 ? total : featured.downloadsFallback;
+  } catch {
+    return featured.downloadsFallback;
+  }
+}
+const downloads = await hfDownloads();
+---
+
+<Base>
+  <Nav />
+  <main id="main">
+    <Hero downloads={downloads} />
+    <About />
+    <Publications />
+    <Work downloads={downloads} />
+    <Experience />
+    <Learning />
+    <Activities />
+    <Contact />
+  </main>
+  <Footer />
+</Base>

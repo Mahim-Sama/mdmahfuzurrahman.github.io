@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro';
+import { url } from '../scripts/url';
+---
+
+<Base title="Page not found · Mahim">
+  <main id="main" class="wrap nf">
+    <p class="eyebrow"><b>404</b> Signal lost</p>
+    <h1 class="h-display">This frame didn't <em>render</em>.</h1>
+    <p class="lede">The page you're after isn't here. It may have moved when the site was rebuilt.</p>
+    <a class="btn btn-primary" href={url('/')}>Back to the homepage</a>
+  </main>
+</Base>
+
+<style>
+  .nf {
+    display: grid;
+    gap: 1.4rem;
+    justify-items: start;
+    align-content: center;
+    min-height: 80vh;
+  }
+</style>

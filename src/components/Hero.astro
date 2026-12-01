@@ -1,0 +1,949 @@
+---
+import { getImage } from 'astro:assets';
+import Icon from './Icon.astro';
+import portrait from '../assets/portrait.jpg';
+import { profile, socials, publications, scholar, ME } from '../data/site';
+import { url } from '../scripts/url';
+
+interface Props {
+  downloads: number;
+}
+const { downloads } = Astro.props;
+
+const img = await getImage({ src: portrait, width: 640, format: 'webp', quality: 82 });
+const img2x = await getImage({ src: portrait, width: 960, format: 'webp', quality: 80 });
+
+const fmt = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : String(n));
+const firstAuthor = publications.filter((p) => p.authors[0] === ME).length;
+const current = publications.filter((p) => p.featured);
+const ringColor = ['--accent', '--fig-2', '--fig-3'];
+// Profile links float freely around the round portrait, each followed by a tracking box.
+// `a` = angle around the lens (degrees, 0 = right, 90 = down); `c` = brand colour.
+const objLayout: { key: string; a: number; c: string; dur: number }[] = [
+  { key: 'scholar', a: 216, c: '#4c8dff', dur: 9.5 },
+  { key: 'researchgate', a: 180, c: '#00c4b4', dur: 11 },
+  { key: 'linkedin', a: 144, c: '#3b8fe6', dur: 8.5 },
+  { key: 'github', a: -36, c: 'var(--text)', dur: 10 },
+  { key: 'huggingface', a: 0, c: '#ffb81c', dur: 8 },
+  { key: 'kaggle', a: 36, c: '#20beff', dur: 12 },
+];
+const objs = objLayout.flatMap((o, i) => {
+  const s = socials.find((x) => x.key === o.key);
+  if (!s) return [];
+  const conf = (0.93 + ((i * 37) % 6) / 100).toFixed(2);
+  return [{ ...o, href: s.href, label: s.label, id: String(i + 1).padStart(2, '0'), conf }];
+});
+---
+
+<section class="hero" id="top">
+  <canvas class="hero-field" aria-hidden="true"></canvas>
+  <div class="wrap hero-center">
+    <div class="hero-side" data-in style="--d:0">
+      <figure class="portrait">
+        <div class="lens-wrap" data-tilt>
+          <div class="lens">
+            <img
+              src={img.src}
+              srcset={`${img.src} 640w, ${img2x.src} 960w`}
+              sizes="(max-width: 600px) 200px, 280px"
+              width={img.attributes.width}
+              height={img.attributes.height}
+              alt={`Portrait of ${profile.name}`}
+              fetchpriority="high"
+            />
+            <span class="scan" aria-hidden="true"></span>
+          </div>
+          <!-- camera / robot-eye rings -->
+          <svg class="lens-rings" viewBox="0 0 100 100" aria-hidden="true">
+            <circle class="ring-thin" cx="50" cy="50" r="42" />
+            <g class="ring-spin">
+              <circle class="ring-ticks" cx="50" cy="50" r="45.5" pathLength="360" />
+            </g>
+            <g class="ring-sweep">
+              <circle class="ring-arc" cx="50" cy="50" r="45.5" pathLength="100" />
+            </g>
+            <g class="notches">
+              <line x1="50" y1="1.5" x2="50" y2="6" />
+              <line x1="98.5" y1="50" x2="94" y2="50" />
+              <line x1="50" y1="98.5" x2="50" y2="94" />
+              <line x1="1.5" y1="50" x2="6" y2="50" />
+            </g>
+          </svg>
+          <span class="lock-tag mono" aria-hidden="true">person · {profile.nickname.toLowerCase()} · 0.99</span>
+        </div>
+
+        <!-- profile links: float freely, each tracked by its own box -->
+        <ul class="objs" aria-label="Profiles">
+          {
+            objs.map((o, i) => (
+              <li class:list={['obj', Math.cos((o.a * Math.PI) / 180) < 0 ? 'is-left' : 'is-right']} style={`--a: ${o.a}deg; --c: ${o.c}; --tag-ink: ${o.key === 'github' ? 'var(--bg)' : '#05110e'}; --dur: ${o.dur}s; --i: ${i}`}>
+                <span class="fx">
+                  <span class="fy">
+                    <a class="obj-icon" href={o.href} target="_blank" rel="noopener" aria-label={o.label}>
+                      <Icon name={o.key} size={21} />
+                    </a>
+                  </span>
+                </span>
+                <span class="fx lag" aria-hidden="true">
+                  <span class="fy lag">
+                    <span class="track">
+                      <i></i><i></i><i></i><i></i>
+                      <span class="track-tag mono">
+                        #{o.id} <b>{o.key === 'huggingface' ? 'hugging face' : o.key === 'researchgate' ? 'researchgate' : o.key}</b>{' '}
+                        <span data-conf>{o.conf}</span>
+                      </span>
+                    </span>
+                  </span>
+                </span>
+              </li>
+            ))
+          }
+        </ul>
+      </figure>
+    </div>
+
+    <div class="hero-copy">
+      <p class="eyebrow" data-in style="--d:1"><b>●</b> {profile.role} · {profile.location}</p>
+
+      <h1 class="hero-title" data-in style="--d:2">
+        {profile.name}
+        <span class="aka">— <em>{profile.nickname}</em> to most people</span>
+      </h1>
+
+      <p class="focus-line mono" data-in style="--d:3">
+        <span class="prompt" aria-hidden="true">&gt;</span> focus:
+        <span class="typed" data-typed={profile.typed.join('|')} aria-hidden="true">{profile.typed[0]}</span><span class="caret" aria-hidden="true"></span>
+        <span class="sr-only">{profile.typed.map((w) => w.replace(/_/g, ' ')).join(', ')}</span>
+      </p>
+
+      <p class="hero-lede" data-in style="--d:4">{profile.headline}</p>
+
+      <ul class="drums" aria-label="What I do" data-in style="--d:5">
+        {
+          profile.focus.map((f, r) => (
+            <li style={`--c: var(${ringColor[r]}); --r: ${r}`}>
+              <span class="drum-k">{f.k}</span>
+              <span class="drum" aria-hidden="true">
+                {f.items.map((it, j) => (
+                  <span class="face" data-d={j === 0 ? '0' : j === 1 ? '1' : j === f.items.length - 1 ? '-1' : '2'}>
+                    {it}
+                  </span>
+                ))}
+              </span>
+              <span class="flat">{f.items.join(' · ')}</span>
+            </li>
+          ))
+        }
+      </ul>
+
+      <div class="hero-cta" data-in style="--d:6">
+        <a class="btn btn-primary" href="#research">Explore my research</a>
+        <a class="btn" href={url(profile.cv)} target="_blank" rel="noopener"><Icon name="eye" /> View CV</a>
+        <a class="btn" href={url(profile.cv)} download><Icon name="down" /> Download</a>
+      </div>
+
+      <dl class="stats" data-in style="--d:7">
+        <div>
+          <dt>Citations</dt>
+          <dd><b data-count={scholar.citations}>{scholar.citations}</b><span>h-index {scholar.hIndex} · Google Scholar</span></dd>
+        </div>
+        <div>
+          <dt>Papers &amp; preprints</dt>
+          <dd><b data-count={publications.length}>{publications.length}</b><span>{firstAuthor} as first author</span></dd>
+        </div>
+        <div>
+          <dt>Model downloads</dt>
+          <dd><b data-count={downloads} data-format="k">{fmt(downloads)}</b><span>last 30 days</span></dd>
+        </div>
+      </dl>
+    </div>
+
+    <aside class="now card" aria-label="Current research focus" data-in style="--d:8">
+      <p class="now-k"><span class="live" aria-hidden="true"></span>Current research focus</p>
+      <p class="now-v">{profile.now}</p>
+      <p class="now-related">Related work so far</p>
+      <ul>
+        {
+          current.map((p) => (
+            <li>
+              <a href={`#${p.id}`}>
+                <span class="now-meta">{p.status} · {p.year}</span>
+                <span class="now-title">{p.title.split(':')[0]}</span>
+                <span class="now-sub">{p.title.split(':').slice(1).join(':').trim()}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    overflow: hidden;
+    padding-block: clamp(2.5rem, 7vw, 5.5rem) clamp(4rem, 8vw, 6.5rem);
+  }
+  .hero > .wrap {
+    position: relative;
+    z-index: 1;
+  }
+  .hero-field {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 26%, #000 30%, rgba(0, 0, 0, 0.35) 70%, transparent 100%);
+    mask-image: radial-gradient(ellipse 75% 70% at 50% 26%, #000 30%, rgba(0, 0, 0, 0.35) 70%, transparent 100%);
+  }
+
+  /* staggered entrance */
+  :global(.js) [data-in] {
+    animation: rise 0.8s var(--ease) both;
+    animation-delay: calc(0.08s + var(--d, 0) * 0.09s);
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+      filter: blur(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+      filter: none;
+    }
+  }
+
+  /* > focus: typed line */
+  .focus-line {
+    margin-top: 1.1rem;
+    font-size: 0.95rem;
+    color: var(--text-2);
+  }
+  .prompt {
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .typed {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .caret {
+    display: inline-block;
+    width: 0.55em;
+    height: 1.05em;
+    margin-left: 2px;
+    vertical-align: -0.15em;
+    background: var(--accent);
+    animation: caret 1s steps(2, start) infinite;
+  }
+  @keyframes caret {
+    to {
+      visibility: hidden;
+    }
+  }
+  .stats dd b {
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+  /* centred layout: portrait, then details, then the focus card */
+  .hero-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .hero-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    margin-top: 1.1rem;
+  }
+  .hero .eyebrow {
+    justify-content: center;
+  }
+  .hero .eyebrow::after {
+    display: none;
+  }
+
+  .hero-title {
+    margin-top: 1rem;
+    font-family: var(--font-serif);
+    font-size: clamp(2.7rem, 6.4vw, 4.8rem);
+    line-height: 0.98;
+    letter-spacing: -0.02em;
+  }
+  .aka {
+    display: block;
+    margin-top: 0.9rem;
+    font-family: var(--font-sans);
+    font-size: clamp(1rem, 1.6vw, 1.15rem);
+    letter-spacing: 0;
+    color: var(--text-3);
+  }
+  .aka em {
+    font-family: var(--font-serif);
+    font-size: 1.5em;
+    color: var(--accent);
+  }
+  .hero-lede {
+    margin-top: 1.4rem;
+    max-width: 40rem;
+    font-size: clamp(1.08rem, 1.6vw, 1.25rem);
+    color: var(--text-2);
+  }
+
+  /* ---- rotating drums: Research / Build / Interests ---- */
+  .drums {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    width: 100%;
+    max-width: 52rem;
+    margin-top: 1.8rem;
+  }
+  .drums li {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    padding-top: 0.85rem;
+  }
+  /* coloured bar; it glows briefly each time its drum turns */
+  .drums li::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 22%;
+    right: 22%;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--c);
+    transform-origin: center;
+  }
+  :global(.js) .drums li::before {
+    animation: bar-grow 0.6s var(--ease) both;
+    animation-delay: calc(0.6s + var(--r) * 0.2s);
+  }
+  @keyframes bar-grow {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+  .drums li:global(.is-turning)::after {
+    content: '';
+    position: absolute;
+    top: -1px;
+    left: 22%;
+    right: 22%;
+    height: 4px;
+    border-radius: 4px;
+    background: var(--c);
+    filter: blur(4px);
+    animation: bar-glow 1s ease-out both;
+    pointer-events: none;
+  }
+  @keyframes bar-glow {
+    from { opacity: 0.9; }
+    to { opacity: 0; }
+  }
+  .drum-k {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--c);
+  }
+
+  /* the drum: one slot, neighbours peek above and below */
+  .drum {
+    display: none;
+    position: relative;
+    width: 100%;
+    height: 2.75rem;
+    overflow: hidden;
+    perspective: 420px;
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 32%, #000 68%, transparent);
+    mask-image: linear-gradient(180deg, transparent, #000 32%, #000 68%, transparent);
+  }
+  .face {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    font-size: 1rem;
+    font-weight: 500;
+    white-space: nowrap;
+    transform-origin: 50% 50% -0.9rem;
+    transition: transform 0.7s cubic-bezier(0.3, 0.9, 0.3, 1.15), opacity 0.7s var(--ease), color 0.7s;
+  }
+  .face[data-d='0'] {
+    transform: translate(-50%, -50%) rotateX(0deg);
+    opacity: 1;
+    color: var(--text);
+  }
+  .face[data-d='1'] {
+    transform: translate(-50%, 15%) rotateX(-62deg);
+    opacity: 0.45;
+    color: var(--text-3);
+  }
+  .face[data-d='-1'] {
+    transform: translate(-50%, -115%) rotateX(62deg);
+    opacity: 0.45;
+    color: var(--text-3);
+  }
+  .face[data-d='2'] {
+    transform: translate(-50%, -50%) rotateX(180deg);
+    opacity: 0;
+  }
+  .face:global(.no-anim) {
+    transition: none;
+  }
+  .flat {
+    font-size: 0.98rem;
+  }
+  :global(.js) .drum {
+    display: block;
+  }
+  :global(.js) .flat {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(.js) .drum {
+      display: none;
+    }
+    :global(.js) .flat {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip: auto;
+      white-space: normal;
+    }
+    :global(.js) .drums li::before {
+      animation: none;
+    }
+    .drums li {
+      padding-block: 0.25rem;
+    }
+  }
+  @media (max-width: 760px) {
+    .drums {
+      grid-template-columns: 1fr;
+      gap: 0.6rem;
+      max-width: 22rem;
+    }
+  }
+
+  .hero-cta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6rem;
+    margin-top: 2rem;
+  }
+  /* ---- profile links: free-floating, tracked objects ---- */
+  .objs {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+  }
+  .obj {
+    position: absolute;
+    left: calc(50% + var(--rx) * cos(var(--a)));
+    top: calc(50% + var(--ry) * sin(var(--a)));
+    width: 0;
+    height: 0;
+  }
+  :global(.js) .obj {
+    animation: obj-in 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+    animation-delay: calc(1.3s + var(--i) * 0.12s);
+  }
+  @keyframes obj-in {
+    from { opacity: 0; scale: 0.3; }
+    to { opacity: 1; scale: 1; }
+  }
+  .fx,
+  .fy {
+    position: absolute;
+    left: 0;
+    top: 0;
+  }
+  /* independent drift on x and y gives each icon its own wandering path */
+  :global(.js) .fx {
+    animation: drift-x calc(var(--dur) * 0.9) ease-in-out infinite alternate;
+    animation-delay: calc(var(--i) * -1.3s);
+  }
+  :global(.js) .fy {
+    animation: drift-y calc(var(--dur) * 0.63) ease-in-out infinite alternate;
+    animation-delay: calc(var(--i) * -0.9s);
+  }
+  /* the tracking box follows a beat behind, like a real tracker */
+  :global(.js) .fx.lag {
+    animation-delay: calc(var(--i) * -1.3s + 0.22s);
+  }
+  :global(.js) .fy.lag {
+    animation-delay: calc(var(--i) * -0.9s + 0.22s);
+  }
+  @keyframes drift-x {
+    from { translate: -14px 0; }
+    to { translate: 14px 0; }
+  }
+  @keyframes drift-y {
+    from { translate: 0 -12px; }
+    to { translate: 0 12px; }
+  }
+  .obj-icon {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    border: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
+    background: color-mix(in srgb, var(--c) 16%, var(--bg-elev));
+    color: var(--c);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--c) 30%, transparent);
+    pointer-events: auto;
+    text-decoration: none;
+    transition: scale 0.25s var(--ease), background-color 0.2s, color 0.2s;
+  }
+  .obj-icon:hover,
+  .obj-icon:focus-visible {
+    scale: 1.15;
+    background: var(--c);
+    color: var(--bg);
+  }
+
+  /* tracking box: corner brackets + id, class and live confidence */
+  .track {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 4.4rem;
+    height: 4.4rem;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+  :global(.js) .track {
+    animation: acquire 0.7s var(--ease) both;
+    animation-delay: calc(1.6s + var(--i) * 0.12s);
+  }
+  @keyframes acquire {
+    from { opacity: 0; transform: translate(-50%, -50%) scale(1.8); }
+    to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  }
+  .track i {
+    position: absolute;
+    width: 11px;
+    height: 11px;
+    border: 1.5px solid var(--c);
+    opacity: 0.85;
+  }
+  .track i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; }
+  .track i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; }
+  .track i:nth-child(3) { right: 0; bottom: 0; border-left: 0; border-top: 0; }
+  .track i:nth-child(4) { left: 0; bottom: 0; border-right: 0; border-top: 0; }
+  .track-tag {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 3px);
+    padding: 0.08rem 0.35rem;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--c) 88%, transparent);
+    color: var(--tag-ink);
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .track-tag b {
+    font-weight: 700;
+  }
+  /* tags point away from the photo */
+  .obj.is-left .track-tag {
+    left: auto;
+    right: 0;
+  }
+  .obj:has(.obj-icon:hover) .track i,
+  .obj:has(.obj-icon:focus-visible) .track i {
+    width: 100%;
+    height: 100%;
+    opacity: 1;
+    transition: width 0.25s var(--ease), height 0.25s var(--ease);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(.js) .obj,
+    :global(.js) .fx,
+    :global(.js) .fy,
+    :global(.js) .track {
+      animation: none;
+    }
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: center;
+    gap: 3.5rem;
+    width: min(100%, 44rem);
+    margin: 2.5rem 0 0;
+    padding-top: 1.6rem;
+    border-top: 1px solid var(--line);
+  }
+  .stats dt {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  .stats dd {
+    margin: 0.35rem 0 0;
+    font-family: var(--font-serif);
+    font-size: 2.3rem;
+    line-height: 1;
+  }
+  .stats dd span {
+    display: block;
+    margin-top: 0.35rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-2);
+  }
+
+  /* portrait + now */
+  .hero-side {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+  }
+  /* the stage that holds the lens and the floating links */
+  .portrait {
+    --D: 270px; /* lens diameter */
+    --rx: 255px; /* how far the links float from the centre */
+    --ry: 172px;
+    position: relative;
+    width: min(100%, 660px);
+    height: 440px;
+    margin: 0;
+  }
+  .lens-wrap {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--D);
+    height: var(--D);
+    margin: calc(var(--D) / -2) 0 0 calc(var(--D) / -2);
+    transform-style: preserve-3d;
+    transition: transform 0.4s var(--ease);
+  }
+  .lens {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent), 0 20px 50px -20px rgb(0 0 0 / 0.7), 0 0 50px -10px color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+  .lens img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 22%;
+  }
+  .lens-rings {
+    position: absolute;
+    inset: -12%;
+    width: 124%;
+    height: 124%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .lens-rings circle,
+  .lens-rings line {
+    fill: none;
+    stroke: var(--accent);
+    vector-effect: non-scaling-stroke;
+  }
+  .ring-thin {
+    opacity: 0.35;
+  }
+  .ring-ticks {
+    stroke-width: 6;
+    stroke-dasharray: 0.5 4.5;
+    opacity: 0.45;
+  }
+  .ring-arc {
+    stroke-width: 2.5;
+    stroke-dasharray: 12 88;
+    stroke-linecap: round;
+    filter: drop-shadow(0 0 3px var(--accent));
+  }
+  .notches line {
+    stroke-width: 2;
+    opacity: 0.8;
+  }
+  .ring-spin,
+  .ring-sweep {
+    transform-origin: 50px 50px;
+  }
+  :global(.js) .ring-spin {
+    animation: spin 60s linear infinite;
+  }
+  :global(.js) .ring-sweep {
+    animation: spin 5s linear infinite reverse;
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+  .lock-tag {
+    position: absolute;
+    z-index: 3;
+    left: 50%;
+    top: -14%;
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    transform: translateX(-50%);
+    animation: tag-in 0.5s var(--ease) 1s both;
+  }
+  @keyframes tag-in {
+    from { opacity: 0; transform: translate(-50%, 6px); clip-path: inset(0 100% 0 0); }
+    to { opacity: 1; transform: translate(-50%, 0); clip-path: inset(0 0 0 0); }
+  }
+  .scan {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 30%;
+    background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--accent) 22%, transparent) 85%, var(--accent) 100%);
+    opacity: 0;
+    pointer-events: none;
+    animation: scan 7s ease-in-out 0.4s infinite;
+  }
+  @keyframes scan {
+    0% { opacity: 0; transform: translateY(-40%); }
+    6% { opacity: 0.9; }
+    24% { opacity: 0.9; transform: translateY(260%); }
+    28%, 100% { opacity: 0; transform: translateY(260%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .scan { display: none; }
+    .lock-tag, :global(.js) [data-in], :global(.js) .ring-spin, :global(.js) .ring-sweep { animation: none; }
+  }
+
+  .now {
+    position: relative;
+    width: min(100%, 48rem);
+    margin-top: 2.5rem;
+    padding: 1.1rem 1.4rem 0.9rem;
+    text-align: left;
+  }
+  .now-k {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  .live {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2.2s infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); }
+    70% { box-shadow: 0 0 0 8px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
+  }
+  .now-v {
+    margin-top: 0.35rem;
+    font-family: var(--font-serif);
+    font-size: 1.45rem;
+    line-height: 1.15;
+  }
+  .now-related {
+    margin-top: 0.9rem;
+    padding-top: 0.7rem;
+    border-top: 1px solid var(--line);
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  .now-meta {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .now ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 1.5rem;
+    margin-top: 0.1rem;
+  }
+  .now li + li {
+    padding-left: 1.5rem;
+    border-left: 1px solid var(--line);
+  }
+  .now a {
+    display: grid;
+    padding: 0.55rem 0;
+    text-decoration: none;
+  }
+  .now-title {
+    font-weight: 600;
+    font-size: 0.92rem;
+  }
+  .now-title::after {
+    content: ' →';
+    color: var(--accent);
+  }
+  .now-sub {
+    font-size: 0.8rem;
+    color: var(--text-3);
+    line-height: 1.4;
+  }
+
+  @media (max-width: 600px) {
+    .portrait {
+      --D: 165px;
+      --rx: 138px;
+      --ry: 132px;
+      height: 350px;
+    }
+    .track-tag b {
+      display: none;
+    }
+    .obj-icon {
+      width: 2.6rem;
+      height: 2.6rem;
+    }
+    .track {
+      width: 3.7rem;
+      height: 3.7rem;
+    }
+    .track-tag {
+      font-size: 0.55rem;
+    }
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1.5rem 2.5rem;
+    }
+    .now ul {
+      grid-template-columns: 1fr;
+    }
+    .now li + li {
+      padding-left: 0;
+      border-left: 0;
+      border-top: 1px solid var(--line);
+    }
+  }
+</style>
+
+<script>
+  import { initHeroField } from '../scripts/hero-field';
+  import { initDrums } from '../scripts/drum';
+
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const field = document.querySelector<HTMLCanvasElement>('.hero-field');
+  if (field) initHeroField(field);
+
+  // "> focus:" typing loop
+  const typed = document.querySelector<HTMLElement>('[data-typed]');
+  if (typed && !reduced) {
+    const words = typed.dataset.typed!.split('|');
+    let w = 0, i = words[0].length, deleting = true;
+    const tick = () => {
+      const word = words[w];
+      if (deleting) {
+        i--;
+        if (i <= 0) {
+          deleting = false;
+          w = (w + 1) % words.length;
+        }
+      } else {
+        i++;
+      }
+      typed.textContent = words[w].slice(0, Math.max(0, i));
+      let delay = deleting ? 38 : 70;
+      if (!deleting && i >= words[w].length) {
+        deleting = true;
+        delay = 2000;
+      }
+      setTimeout(tick, delay);
+      void word;
+    };
+    setTimeout(tick, 2600);
+  }
+
+  // count-up stats
+  const fmtK = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : String(Math.round(n)));
+  document.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => {
+    if (reduced) return;
+    const target = Number(el.dataset.count);
+    const k = el.dataset.format === 'k';
+    const t0 = performance.now() + 900;
+    const dur = 1400;
+    const frame = (now: number) => {
+      const u = Math.min(1, Math.max(0, (now - t0) / dur));
+      const v = target * (1 - Math.pow(1 - u, 3));
+      el.textContent = k ? fmtK(u < 1 ? v : target) : String(Math.round(v));
+      if (u < 1) requestAnimationFrame(frame);
+    };
+    el.textContent = '0';
+    requestAnimationFrame(frame);
+  });
+
+  // Research / Build / Interests rotating drums
+  if (!reduced) initDrums([...document.querySelectorAll<HTMLElement>('.drums li')]);
+
+  // tracker confidence flickers like a live detector
+  if (!reduced) {
+    const confs = [...document.querySelectorAll<HTMLElement>('[data-conf]')];
+    setInterval(() => {
+      if (document.hidden) return;
+      confs.forEach((el) => (el.textContent = (0.9 + Math.random() * 0.09).toFixed(2)));
+    }, 1400);
+  }
+
+  // gentle 3D tilt of the portrait
+  const tilt = document.querySelector<HTMLElement>('[data-tilt]');
+  if (tilt && !reduced && matchMedia('(pointer: fine)').matches) {
+    const area = tilt.closest('.hero-side') as HTMLElement;
+    area.addEventListener('pointermove', (e) => {
+      const r = tilt.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      tilt.style.transform = `perspective(900px) rotateY(${x * 8}deg) rotateX(${-y * 8}deg)`;
+    });
+    area.addEventListener('pointerleave', () => (tilt.style.transform = ''));
+  }
+</script>

@@ -1,0 +1,163 @@
+---
+import { getImage } from 'astro:assets';
+import Icon from './Icon.astro';
+import { activities } from '../data/site';
+import { url } from '../scripts/url';
+
+const images = import.meta.glob<{ default: ImageMetadata }>('../assets/certs/*.{png,jpg}', { eager: true });
+const find = (name: string) => Object.entries(images).find(([k]) => k.includes(`/${name}.`))![1].default;
+
+const items = await Promise.all(
+  activities.map(async (a) => {
+    if (!('certificate' in a) || !a.certificate) return { ...a, cert: null };
+    const src = find(a.certificate.image);
+    const thumb = await getImage({ src, width: 360, format: 'webp', quality: 75 });
+    const full = await getImage({ src, width: 1600, format: 'webp', quality: 85 });
+    return { ...a, cert: { thumb, full, pdf: a.certificate.pdf } };
+  }),
+);
+---
+
+<section class="section" id="activities">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <p class="eyebrow"><b>06</b> Beyond work</p>
+      <h2 class="h-display">Organising, competing, <em>reading</em>.</h2>
+    </div>
+
+    <ol class="timeline">
+      {
+        items.map((a) => (
+          <li data-reveal>
+            <p class="t-date mono">{a.date}</p>
+            <div class="t-body">
+              <p class="t-role mono">{a.role}</p>
+              <h3>{a.event}</h3>
+              <ul>
+                {a.notes.map((n) => (
+                  <li>{n}</li>
+                ))}
+              </ul>
+              {a.cert && (
+                <div class="t-cert">
+                  <button type="button" data-lightbox={a.cert.full.src} data-title={a.event} aria-label={`Enlarge certificate: ${a.event}`}>
+                    <img src={a.cert.thumb.src} width={a.cert.thumb.attributes.width} height={a.cert.thumb.attributes.height} alt="" loading="lazy" decoding="async" />
+                  </button>
+                  <a class="link-arrow" href={url(a.cert.pdf)} target="_blank" rel="noopener">
+                    Certificate PDF <Icon name="arrow" />
+                  </a>
+                </div>
+              )}
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
+
+<style>
+  .timeline {
+    position: relative;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    top: 0.5rem;
+    bottom: 0.5rem;
+    left: 8.5rem;
+    width: 1px;
+    background: var(--line-strong);
+  }
+  .timeline > li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+    padding: 0 0 2.2rem;
+  }
+  .timeline > li::before {
+    content: '';
+    position: absolute;
+    left: calc(8.5rem - 4px);
+    top: 0.45rem;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 2px solid var(--accent);
+  }
+  .t-date {
+    padding-top: 0.15rem;
+    padding-right: 1.5rem;
+    color: var(--text-3);
+    font-size: 0.76rem;
+  }
+  .t-body {
+    padding-left: 2rem;
+  }
+  .t-role {
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .t-body h3 {
+    margin-top: 0.25rem;
+    font-size: 1.12rem;
+    font-weight: 600;
+  }
+  .t-body ul {
+    margin-top: 0.4rem;
+    color: var(--text-2);
+    font-size: 0.94rem;
+  }
+  .t-body ul li::before {
+    content: '— ';
+    color: var(--text-3);
+  }
+  .t-cert {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 0.9rem;
+  }
+  .t-cert button {
+    width: 9rem;
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background: var(--bg-sunk);
+    cursor: zoom-in;
+  }
+  .t-cert img {
+    width: 100%;
+    height: auto;
+    transition: transform 0.4s var(--ease);
+  }
+  .t-cert button:hover img {
+    transform: scale(1.05);
+  }
+
+  @media (max-width: 640px) {
+    .timeline::before {
+      left: 4px;
+    }
+    .timeline > li {
+      grid-template-columns: 1fr;
+      padding-left: 1.6rem;
+    }
+    .timeline > li::before {
+      left: 0;
+    }
+    .t-date {
+      padding: 0 0 0.2rem;
+    }
+    .t-body {
+      padding-left: 0;
+    }
+  }
+</style>

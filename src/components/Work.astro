@@ -1,0 +1,421 @@
+---
+import Icon from './Icon.astro';
+import { featured, projects } from '../data/site';
+
+interface Props {
+  downloads: number;
+}
+const { downloads } = Astro.props;
+
+const kinds = [
+  { key: 'all', label: 'All' },
+  { key: 'research', label: 'Research code' },
+  { key: 'tool', label: 'Tools' },
+  { key: 'learning', label: 'Learning' },
+] as const;
+const count = (k: string) => (k === 'all' ? projects.length : projects.filter((p) => p.kind === k).length);
+
+const sensors = ['RGB', 'Thermal', 'LiDAR'];
+---
+
+<section class="section" id="work">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <p class="eyebrow"><b>03</b> Built</p>
+      <h2 class="h-display">What I have <em>built</em>.</h2>
+    </div>
+
+    <!-- Featured: TriCosmos -->
+    <article class="feature card" data-reveal>
+      <div class="feature-copy">
+        <p class="kicker mono">{featured.kicker} · {downloads.toLocaleString('en-US')} downloads / 30 days</p>
+        <h3 class="feature-title">{featured.title}</h3>
+        <p class="feature-sub">{featured.subtitle}</p>
+        <p class="feature-body">{featured.body}</p>
+
+        <dl class="facts">
+          {
+            featured.facts.map((f) => (
+              <div>
+                <dt>{f.k}</dt>
+                <dd>{f.v}</dd>
+              </div>
+            ))
+          }
+        </dl>
+
+        <div class="feature-links">
+          {
+            featured.links.map((l, i) => (
+              <a class:list={['btn btn-sm', { 'btn-primary': i === 0 }]} href={l.href} target="_blank" rel="noopener">
+                {l.label} <Icon name="arrow" size={14} />
+              </a>
+            ))
+          }
+        </div>
+      </div>
+
+      <!-- Diagram: 5 observed frames → 20 forecast frames, for each sensor -->
+      <figure class="horizon" aria-label="Diagram: TriCosmos observes 5 frames from each of three sensors and forecasts the next 20.">
+        <div class="horizon-head mono">
+          <span><i class="key obs"></i>observed · 5 frames</span>
+          <span><i class="key pred"></i>forecast · 20 frames</span>
+        </div>
+        {
+          sensors.map((s, si) => (
+            <div class="lane" style={`--lane:${si}`}>
+              <span class="lane-label mono">{s}</span>
+              <div class="cells">
+                {Array.from({ length: 25 }, (_, i) => (
+                  <i class:list={[i < 5 ? 'obs' : 'pred']} style={`--i:${i}`} />
+                ))}
+              </div>
+            </div>
+          ))
+        }
+        <div class="horizon-axis mono" aria-hidden="true">
+          <span style="left:0">t−0.5</span>
+          <span class="now" style="left:20%">t=0</span>
+          <span style="left:60%">t+1.0</span>
+          <span style="left:100%">t+2.0 s</span>
+        </div>
+        <figcaption class="mono">Shown to the model as one video: a 2×2 grid of sensor tiles.</figcaption>
+      </figure>
+    </article>
+
+    <!-- Project grid -->
+    <div class="proj-bar" data-reveal>
+      <h3 class="proj-title">More projects</h3>
+      <div class="chips" role="group" aria-label="Filter projects">
+        {
+          kinds.map((k, i) => (
+            <button class="chip" type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-filter={k.key}>
+              {k.label} <span class="count">{count(k.key)}</span>
+            </button>
+          ))
+        }
+      </div>
+    </div>
+
+    <ul class="projects" data-projects>
+      {
+        projects.map((p) => (
+          <li class="project card" data-kind={p.kind} data-reveal>
+            <p class="project-kind mono">{p.kind === 'research' ? 'Research code' : p.kind === 'tool' ? 'Tool' : 'Learning'}</p>
+            <h4>{p.title}</h4>
+            <p class="project-blurb">{p.blurb}</p>
+            <ul class="tags">
+              {p.tags.map((t) => (
+                <li class="tag">{t}</li>
+              ))}
+            </ul>
+            <div class="project-links">
+              {p.links.map((l) => (
+                <a class="link-arrow" href={l.href} target="_blank" rel="noopener">
+                  {l.label} <Icon name="arrow" />
+                </a>
+              ))}
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+
+    <p class="more" data-reveal>
+      Everything else lives on{' '}
+      <a href="https://github.com/Mahim-Sama" target="_blank" rel="noopener">GitHub</a>,{' '}
+      <a href="https://huggingface.co/Miham-Sama" target="_blank" rel="noopener">Hugging Face</a>{' '}
+      and <a href="https://www.kaggle.com/mahfuzurmahimrahman/models" target="_blank" rel="noopener">Kaggle</a>.
+    </p>
+  </div>
+</section>
+
+<style>
+  .feature {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: clamp(1.5rem, 4vw, 3.5rem);
+    padding: clamp(1.5rem, 3.5vw, 2.75rem);
+    position: relative;
+    overflow: hidden;
+  }
+  .feature::before {
+    content: '';
+    position: absolute;
+    inset: -40% -10% auto auto;
+    width: 60%;
+    aspect-ratio: 1;
+    background: radial-gradient(closest-side, var(--accent-soft), transparent);
+    pointer-events: none;
+  }
+  .kicker {
+    color: var(--accent);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .feature-title {
+    margin-top: 0.8rem;
+    font-family: var(--font-serif);
+    font-size: clamp(2.2rem, 4.4vw, 3.2rem);
+  }
+  .feature-sub {
+    margin-top: 0.6rem;
+    font-size: 1.12rem;
+    font-weight: 500;
+  }
+  .feature-body {
+    margin-top: 0.9rem;
+    color: var(--text-2);
+  }
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    margin: 1.5rem 0 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--line);
+    overflow: hidden;
+  }
+  .facts div {
+    padding: 0.75rem 0.9rem;
+    background: var(--bg-elev);
+  }
+  .facts dt {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  .facts dd {
+    margin: 0.2rem 0 0;
+    font-size: 0.92rem;
+    font-weight: 500;
+  }
+  .feature-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1.5rem;
+  }
+
+  /* forecast-horizon diagram */
+  .horizon {
+    margin: 0;
+    align-self: center;
+    padding: 1.4rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg-sunk);
+  }
+  .horizon-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.4rem;
+    margin: 0 0 0.9rem 4.2rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    color: var(--text-2);
+  }
+  .horizon-head span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .key {
+    width: 8px;
+    height: 12px;
+    border-radius: 2px;
+  }
+  .key.obs {
+    background: var(--accent);
+  }
+  .key.pred {
+    border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+    background: color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+  .horizon-axis {
+    position: relative;
+    height: 1rem;
+    margin: 0.6rem 0 0 4.2rem;
+    font-size: 0.64rem;
+    color: var(--text-3);
+  }
+  .horizon-axis span {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+  .horizon-axis span:first-child {
+    transform: none;
+  }
+  .horizon-axis span:last-child {
+    transform: translateX(-100%);
+  }
+  .horizon-axis .now {
+    color: var(--text);
+  }
+  .lane {
+    display: grid;
+    grid-template-columns: 4.2rem 1fr;
+    align-items: center;
+    margin-top: 0.45rem;
+  }
+  .lane-label {
+    font-size: 0.7rem;
+    color: var(--text-2);
+  }
+  .cells {
+    display: grid;
+    grid-template-columns: repeat(25, 1fr);
+    gap: 3px;
+  }
+  .cells i {
+    aspect-ratio: 3 / 5;
+    border-radius: 2px;
+  }
+  .cells .obs {
+    background: var(--accent);
+  }
+  .cells .pred {
+    --o: calc(1 - (var(--i) - 5) * 0.035);
+    border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+    background: color-mix(in srgb, var(--accent) 25%, transparent);
+    opacity: var(--o);
+  }
+  .cells i:nth-child(5) {
+    margin-right: 4px;
+  }
+  :global(.js) .feature:not(.is-in) .cells .pred {
+    opacity: 0;
+  }
+  :global(.js) .feature.is-in .cells .pred {
+    opacity: var(--o);
+    transition: opacity 0.4s var(--ease);
+    transition-delay: calc(0.4s + (var(--i) - 5) * 45ms + var(--lane) * 60ms);
+    /* a forecast wave rolls across the predicted frames, like an autoregressive rollout */
+    animation: rollout 3.6s ease-out infinite;
+    animation-delay: calc(1.6s + (var(--i) - 5) * 85ms + var(--lane) * 25ms);
+  }
+  @keyframes rollout {
+    0%,
+    100% {
+      background: color-mix(in srgb, var(--accent) 25%, transparent);
+      box-shadow: none;
+    }
+    6% {
+      background: var(--accent);
+      box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 70%, transparent);
+    }
+    30% {
+      background: color-mix(in srgb, var(--accent) 45%, transparent);
+      box-shadow: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(.js) .feature.is-in .cells .pred {
+      animation: none;
+    }
+  }
+  .horizon figcaption {
+    margin-top: 1.1rem;
+    padding-top: 0.9rem;
+    border-top: 1px dashed var(--line-strong);
+    font-size: 0.7rem;
+    color: var(--text-3);
+  }
+
+  /* projects */
+  .proj-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: clamp(3rem, 6vw, 4.5rem) 0 1.5rem;
+  }
+  .proj-title {
+    font-family: var(--font-serif);
+    font-size: 1.9rem;
+  }
+  .projects {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .project {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    padding: 1.4rem;
+    transition: border-color 0.25s, transform 0.25s var(--ease);
+  }
+  .project:hover {
+    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    transform: translateY(-2px);
+  }
+  .project[hidden] {
+    display: none;
+  }
+  .project-kind {
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  .project h4 {
+    font-size: 1.15rem;
+    font-weight: 600;
+  }
+  .project-blurb {
+    color: var(--text-2);
+    font-size: 0.93rem;
+    flex: 1;
+  }
+  .project-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid var(--line);
+  }
+  .more {
+    margin-top: 2rem;
+    color: var(--text-2);
+  }
+
+  @media (max-width: 960px) {
+    .feature {
+      grid-template-columns: 1fr;
+    }
+    .projects {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 620px) {
+    .projects {
+      grid-template-columns: 1fr;
+    }
+    .facts {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+  const chips = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+  const items = [...document.querySelectorAll<HTMLElement>('[data-projects] > li')];
+  chips.forEach((chip) =>
+    chip.addEventListener('click', () => {
+      const f = chip.dataset.filter;
+      chips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+      items.forEach((li) => {
+        li.hidden = f !== 'all' && li.dataset.kind !== f;
+        if (!li.hidden) li.classList.add('is-in');
+      });
+    }),
+  );
+</script>

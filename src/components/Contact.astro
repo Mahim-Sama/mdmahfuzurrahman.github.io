@@ -1,0 +1,289 @@
+---
+import Icon from './Icon.astro';
+import { profile, socials, contactEndpoint } from '../data/site';
+---
+
+<section class="section contact" id="contact">
+  <div class="wrap contact-grid">
+    <div data-reveal>
+      <p class="eyebrow"><b>07</b> Contact</p>
+      <h2 class="contact-title">Let's build something <em>that sees</em>.</h2>
+      <p class="lede">
+        Research collaborations, ML engineering roles, or a question about one of my papers — my inbox is open.
+      </p>
+
+      <div class="email-row">
+        <a class="email" href={`mailto:${profile.email}`}>{profile.email}</a>
+        <button class="btn btn-sm copy" type="button" data-copy={profile.email} aria-live="polite">
+          <Icon name="copy" size={14} /><span>Copy</span>
+        </button>
+      </div>
+      <p class="phone mono">
+        <Icon name="phone" size={14} />
+        <a href={profile.phoneHref}>{profile.phone}</a>
+        <span aria-hidden="true">·</span>
+        <Icon name="pin" size={14} />
+        {profile.location}
+      </p>
+
+      <ul class="social-list">
+        {
+          socials.map((s) => (
+            <li>
+              <a href={s.href} target="_blank" rel="noopener">
+                <Icon name={s.key} size={17} />
+                <span class="s-label">{s.label}</span>
+                <span class="s-handle mono">{s.handle}</span>
+                <Icon name="arrow" size={14} class="s-arrow" />
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    <form class="form card" name="contact" data-contact data-endpoint={contactEndpoint} data-email={profile.email} data-reveal>
+      <h3 class="form-title">Send a message</h3>
+      <label>
+        <span>Name</span>
+        <input type="text" name="Name" autocomplete="name" required />
+      </label>
+      <label>
+        <span>Email</span>
+        <input type="email" name="Email" autocomplete="email" required />
+      </label>
+      <label>
+        <span>Message</span>
+        <textarea name="Message" rows="6" required></textarea>
+      </label>
+      <!-- spam trap: humans never see or fill this -->
+      <label class="hp" aria-hidden="true">
+        <span>Website</span>
+        <input type="text" name="website" tabindex="-1" autocomplete="off" />
+      </label>
+      <button class="btn btn-primary" type="submit"><Icon name="send" /> Send message</button>
+      <p class="form-status" role="status" aria-live="polite" data-status></p>
+      <a class="btn btn-sm mail-fallback" href="#" hidden data-mail-fallback><Icon name="mail" size={14} /> Open in my email app instead</a>
+    </form>
+  </div>
+</section>
+
+<style>
+  .contact-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: clamp(2.5rem, 6vw, 5rem);
+    align-items: start;
+  }
+  .contact-title {
+    margin: 1rem 0 1.1rem;
+    font-family: var(--font-serif);
+    font-size: clamp(2.6rem, 6vw, 4.4rem);
+    line-height: 1;
+  }
+  .contact-title em {
+    color: var(--accent);
+  }
+  .email-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.8rem 1rem;
+    margin-top: 2rem;
+  }
+  .email {
+    font-family: var(--font-serif);
+    font-size: clamp(1.5rem, 3.4vw, 2.2rem);
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+    overflow-wrap: anywhere;
+  }
+  .phone {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    margin-top: 0.9rem;
+    color: var(--text-2);
+  }
+  .phone a {
+    text-decoration: none;
+  }
+
+  .social-list {
+    margin-top: 2.2rem;
+    border-top: 1px solid var(--line);
+  }
+  .social-list a {
+    display: grid;
+    grid-template-columns: 1.6rem 8rem 1fr auto;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.8rem 0.2rem;
+    border-bottom: 1px solid var(--line);
+    text-decoration: none;
+  }
+  .s-label {
+    font-weight: 500;
+  }
+  .s-handle {
+    color: var(--text-3);
+    font-size: 0.76rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .social-list :global(.s-arrow) {
+    color: var(--text-3);
+    transition: transform 0.2s var(--ease), color 0.2s;
+  }
+  .social-list a:hover :global(.s-arrow) {
+    color: var(--accent);
+    transform: translate(2px, -2px);
+  }
+
+  .form {
+    display: grid;
+    gap: 1rem;
+    padding: clamp(1.4rem, 3vw, 2rem);
+  }
+  .form-title {
+    font-family: var(--font-serif);
+    font-size: 1.7rem;
+  }
+  .form label {
+    display: grid;
+    gap: 0.35rem;
+  }
+  .form label span {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  .form input,
+  .form textarea {
+    width: 100%;
+    padding: 0.75rem 0.9rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--bg-sunk);
+    color: var(--text);
+    font: inherit;
+    resize: vertical;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .form input:focus,
+  .form textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .form .btn {
+    justify-self: start;
+  }
+  .form .btn[disabled] {
+    opacity: 0.6;
+    cursor: progress;
+  }
+  .form-status {
+    min-height: 1.4em;
+    font-size: 0.9rem;
+    color: var(--text-2);
+  }
+  .form-status.ok {
+    color: var(--accent);
+  }
+  .form-status.err {
+    color: var(--fig-bad);
+  }
+  .form .mail-fallback {
+    justify-self: start;
+  }
+  .form .mail-fallback[hidden] {
+    display: none;
+  }
+  .hp {
+    position: absolute !important;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  @media (max-width: 900px) {
+    .contact-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 460px) {
+    .social-list a {
+      grid-template-columns: 1.6rem 1fr auto;
+    }
+    .s-handle {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  // Copy e-mail
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((btn) => {
+    const label = btn.querySelector('span')!;
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copy!);
+        label.textContent = 'Copied';
+      } catch {
+        label.textContent = 'Press Ctrl+C';
+      }
+      setTimeout(() => (label.textContent = 'Copy'), 1800);
+    });
+  });
+
+  // Contact form → Google Sheet (Apps Script, see tools/contact-form.gs)
+  const form = document.querySelector<HTMLFormElement>('[data-contact]')!;
+  const status = form.querySelector<HTMLElement>('[data-status]')!;
+  const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  const fallback = form.querySelector<HTMLAnchorElement>('[data-mail-fallback]')!;
+
+  const mailto = (data: FormData) => {
+    const subject = `Website message from ${data.get('Name') || 'a visitor'}`;
+    const body = `${data.get('Message') || ''}
+
+— ${data.get('Name') || ''} <${data.get('Email') || ''}>`;
+    return `mailto:${form.dataset.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  };
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = new FormData(form);
+    fallback.hidden = true;
+    if (data.get('website')) return; // bot filled the trap
+
+    submit.disabled = true;
+    status.className = 'form-status';
+    status.textContent = 'Sending…';
+    try {
+      const res = await fetch(form.dataset.endpoint!, { method: 'POST', body: data });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      // The Apps Script replies with JSON: { result: "success" | "error" }
+      const reply = await res.json().catch(() => ({ result: 'success' }));
+      if (reply.result !== 'success') throw new Error(reply.error || 'Script error');
+      form.reset();
+      status.classList.add('ok');
+      status.textContent = "Thanks — your message is in. I'll get back to you soon.";
+    } catch (err) {
+      console.error('Contact form failed:', err);
+      status.classList.add('err');
+      status.textContent = "The form couldn't send your message. You can send the same text by e-mail:";
+      fallback.href = mailto(data);
+      fallback.hidden = false;
+    } finally {
+      submit.disabled = false;
+    }
+  });
+</script>

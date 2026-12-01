@@ -1,0 +1,153 @@
+---
+import Icon from './Icon.astro';
+import { experience } from '../data/site';
+---
+
+<section class="section" id="experience">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <p class="eyebrow"><b>04</b> Experience</p>
+      <h2 class="h-display">Shipping <em>multimodal</em> ML in industry.</h2>
+    </div>
+
+    {
+      experience.map((job) => (
+        <article class="job" data-reveal>
+          <header class="job-head">
+            <div>
+              <h3 class="job-role">{job.role}</h3>
+              <a class="job-org" href={job.orgHref} target="_blank" rel="noopener">
+                {job.org} <Icon name="arrow" size={14} />
+              </a>
+            </div>
+            <p class="job-period mono">
+              <span class="live" aria-hidden="true" />
+              {job.period}
+            </p>
+          </header>
+
+          <ol class="highlights">
+            {job.highlights.map((h, i) => (
+              <li>
+                <span class="idx mono">{String(i + 1).padStart(2, '0')}</span>
+                <h4>{h.title}</h4>
+                <p>{h.text}</p>
+              </li>
+            ))}
+          </ol>
+
+          <ul class="tags job-stack" aria-label="Tools used">
+            {job.stack.map((s) => (
+              <li class="tag">{s}</li>
+            ))}
+          </ul>
+        </article>
+      ))
+    }
+  </div>
+</section>
+
+<style>
+  .job {
+    padding: clamp(1.5rem, 3.5vw, 2.5rem);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg-elev);
+    box-shadow: var(--shadow);
+  }
+  .job-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: start;
+    gap: 1rem 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .job-role {
+    font-family: var(--font-serif);
+    font-size: clamp(1.7rem, 3vw, 2.2rem);
+  }
+  .job-org {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-top: 0.4rem;
+    color: var(--accent);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .job-period {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.35rem 0.8rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    color: var(--text-2);
+  }
+  .live {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 0 var(--accent);
+    animation: pulse 2.2s infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); }
+    70% { box-shadow: 0 0 0 8px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
+  }
+
+  .highlights {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .highlights li {
+    display: grid;
+    grid-template-columns: 2.4rem 1fr;
+    align-content: start;
+    column-gap: 0.4rem;
+    padding: 1.5rem 1.5rem 1.5rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .highlights li:nth-child(even) {
+    padding-left: 1.5rem;
+    padding-right: 0;
+    border-left: 1px solid var(--line);
+  }
+  .idx {
+    grid-row: span 2;
+    color: var(--accent);
+    font-size: 0.74rem;
+    padding-top: 0.2rem;
+  }
+  .highlights h4 {
+    font-weight: 600;
+    font-size: 1rem;
+  }
+  .highlights p {
+    margin-top: 0.35rem;
+    color: var(--text-2);
+    font-size: 0.94rem;
+  }
+  .job-stack {
+    margin-top: 1.6rem;
+  }
+
+  @media (max-width: 760px) {
+    .highlights {
+      grid-template-columns: 1fr;
+    }
+    .highlights li,
+    .highlights li:nth-child(even) {
+      padding: 1.25rem 0;
+      border-left: 0;
+    }
+  }
+</style>
