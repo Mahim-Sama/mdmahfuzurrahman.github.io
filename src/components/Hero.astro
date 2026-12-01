@@ -86,11 +86,14 @@ const objs = objLayout.flatMap((o, i) => {
                 </span>
                 <span class="fx lag" aria-hidden="true">
                   <span class="fy lag">
-                    <span class="track">
+                    <span class="track" data-track>
                       <i></i><i></i><i></i><i></i>
                       <span class="track-tag mono">
-                        #{o.id} <b>{o.key === 'huggingface' ? 'hugging face' : o.key === 'researchgate' ? 'researchgate' : o.key}</b>{' '}
-                        <span data-conf>{o.conf}</span>
+                        <span class="tag-scan">scanning…</span>
+                        <span class="tag-hit">
+                          #{o.id} <b>{o.key === 'huggingface' ? 'hugging face' : o.key}</b>{' '}
+                          <span data-conf>{o.conf}</span>
+                        </span>
                       </span>
                     </span>
                   </span>
@@ -537,29 +540,52 @@ const objs = objLayout.flatMap((o, i) => {
   }
 
   /* tracking box: corner brackets + id, class and live confidence */
+  /* detector cycle (set by scripts/detector.ts): search → lock → lost → search… */
   .track {
+    --bc: var(--c);
     position: absolute;
     left: 0;
     top: 0;
     width: 4.4rem;
     height: 4.4rem;
-    transform: translate(-50%, -50%);
+    transform: translate(calc(-50% + var(--tx, 0px)), calc(-50% + var(--ty, 0px))) scale(var(--s, 1));
     pointer-events: none;
+    transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.25s;
   }
-  :global(.js) .track {
-    animation: acquire 0.7s var(--ease) both;
-    animation-delay: calc(1.6s + var(--i) * 0.12s);
+  :global(.js) .track:not([data-state]),
+  .track[data-state='lost'] {
+    opacity: 0;
   }
-  @keyframes acquire {
-    from { opacity: 0; transform: translate(-50%, -50%) scale(1.8); }
-    to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  .track::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px dashed var(--bc);
+    border-radius: 2px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .track[data-state='search'] {
+    --bc: var(--text-2);
+  }
+  .track[data-state='search']::before {
+    opacity: 0.5;
+  }
+  .track[data-state='lock']::before {
+    border-style: solid;
+    animation: lock-flash 0.6s ease-out both;
+  }
+  @keyframes lock-flash {
+    0% { opacity: 1; box-shadow: 0 0 0 0 color-mix(in srgb, var(--c) 60%, transparent), inset 0 0 14px color-mix(in srgb, var(--c) 45%, transparent); }
+    100% { opacity: 0; box-shadow: 0 0 0 10px transparent, inset 0 0 0 transparent; }
   }
   .track i {
     position: absolute;
     width: 11px;
     height: 11px;
-    border: 1.5px solid var(--c);
+    border: 1.5px solid var(--bc);
     opacity: 0.85;
+    transition: border-color 0.2s;
   }
   .track i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; }
   .track i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; }
@@ -580,6 +606,19 @@ const objs = objLayout.flatMap((o, i) => {
   }
   .track-tag b {
     font-weight: 700;
+  }
+  .tag-scan {
+    display: none;
+  }
+  .track[data-state='search'] .track-tag {
+    background: color-mix(in srgb, var(--text-2) 85%, transparent);
+    color: var(--bg);
+  }
+  .track[data-state='search'] .tag-scan {
+    display: inline;
+  }
+  .track[data-state='search'] .tag-hit {
+    display: none;
   }
   /* tags point away from the photo */
   .obj.is-left .track-tag {
@@ -881,6 +920,7 @@ const objs = objLayout.flatMap((o, i) => {
 <script>
   import { initHeroField } from '../scripts/hero-field';
   import { initConstellation } from '../scripts/constellation';
+  import { initDetector } from '../scripts/detector';
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const field = document.querySelector<HTMLCanvasElement>('.hero-field');
@@ -935,6 +975,9 @@ const objs = objLayout.flatMap((o, i) => {
   // Research / Build / Interests constellation
   const constEl = document.querySelector<HTMLElement>('[data-const]');
   if (constEl) initConstellation(constEl);
+
+  // object-detector boxes hunt for and lock onto the profile links
+  document.querySelectorAll<HTMLElement>('[data-track]').forEach((el, i) => initDetector(el, i));
 
   // tracker confidence flickers like a live detector
   if (!reduced) {
