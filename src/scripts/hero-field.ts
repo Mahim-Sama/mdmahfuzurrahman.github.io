@@ -349,7 +349,7 @@ export function initHeroField(canvas: HTMLCanvasElement) {
         pointer.x = e.clientX - r.left;
         pointer.y = e.clientY - r.top;
         // stay out of the way over the photo, links and buttons
-        pointer.on = !(e.target as Element).closest('.hero-side, a, button');
+        pointer.on = !(e.target as Element).closest('.hero-side, .const, a, button');
       });
       host.addEventListener('pointerleave', () => (pointer.on = false));
     }

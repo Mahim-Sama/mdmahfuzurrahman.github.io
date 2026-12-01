@@ -118,23 +118,26 @@ const objs = objLayout.flatMap((o, i) => {
 
       <p class="hero-lede" data-in style="--d:4">{profile.headline}</p>
 
-      <ul class="drums" aria-label="What I do" data-in style="--d:5">
-        {
-          profile.focus.map((f, r) => (
-            <li style={`--c: var(${ringColor[r]}); --r: ${r}`}>
-              <span class="drum-k">{f.k}</span>
-              <span class="drum" aria-hidden="true">
-                {f.items.map((it, j) => (
-                  <span class="face" data-d={j === 0 ? '0' : j === 1 ? '1' : j === f.items.length - 1 ? '-1' : '2'}>
-                    {it}
-                  </span>
-                ))}
-              </span>
-              <span class="flat">{f.items.join(' · ')}</span>
-            </li>
-          ))
-        }
-      </ul>
+      <div class="const" data-const data-in style="--d:5">
+        <svg class="const-links" aria-hidden="true"></svg>
+        <ul class="const-rows" aria-label="What I do">
+          {
+            profile.focus.map((f, r) => (
+              <li style={`--c: var(${ringColor[r]}); --r: ${r}`}>
+                <span class="const-k">{f.k}</span>
+                <span class="const-items">
+                  {f.items.map((it, j) => (
+                    <span class="const-item" style={`--j: ${j}`}>
+                      <i class="star" aria-hidden="true" />
+                      {it}
+                    </span>
+                  ))}
+                </span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
 
       <div class="hero-cta" data-in style="--d:6">
         <a class="btn btn-primary" href="#research">Explore my research</a>
@@ -296,149 +299,156 @@ const objs = objLayout.flatMap((o, i) => {
     color: var(--text-2);
   }
 
-  /* ---- rotating drums: Research / Build / Interests ---- */
-  .drums {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1rem;
-    width: 100%;
-    max-width: 52rem;
-    margin-top: 1.8rem;
-  }
-  .drums li {
+  /* ---- constellation: Research / Build / Interests ---- */
+  .const {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.2rem;
-    padding-top: 0.85rem;
+    width: fit-content;
+    max-width: 100%;
+    margin-top: 1.9rem;
   }
-  /* coloured bar; it glows briefly each time its drum turns */
-  .drums li::before {
-    content: '';
+  .const-links {
     position: absolute;
-    top: 0;
-    left: 22%;
-    right: 22%;
-    height: 2px;
-    border-radius: 2px;
-    background: var(--c);
-    transform-origin: center;
-  }
-  :global(.js) .drums li::before {
-    animation: bar-grow 0.6s var(--ease) both;
-    animation-delay: calc(0.6s + var(--r) * 0.2s);
-  }
-  @keyframes bar-grow {
-    from { transform: scaleX(0); }
-    to { transform: scaleX(1); }
-  }
-  .drums li:global(.is-turning)::after {
-    content: '';
-    position: absolute;
-    top: -1px;
-    left: 22%;
-    right: 22%;
-    height: 4px;
-    border-radius: 4px;
-    background: var(--c);
-    filter: blur(4px);
-    animation: bar-glow 1s ease-out both;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
     pointer-events: none;
   }
-  @keyframes bar-glow {
-    from { opacity: 0.9; }
-    to { opacity: 0; }
+  .const-links :global(.link) {
+    stroke-width: 1.2;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    opacity: 0.45;
+    transition: opacity 0.25s, stroke-width 0.25s;
   }
-  .drum-k {
+  .const-links :global(.r0) { stroke: var(--accent); fill: var(--accent); }
+  .const-links :global(.r1) { stroke: var(--fig-2); fill: var(--fig-2); }
+  .const-links :global(.r2) { stroke: var(--fig-3); fill: var(--fig-3); }
+  .const-links :global(.link.cross) {
+    stroke: var(--text-3);
+    opacity: 0.35;
+  }
+  /* lines draw themselves in once the stars are placed */
+  .const:global(.is-drawn) .const-links :global(.link) {
+    animation: link-draw 0.7s var(--ease) both;
+    animation-delay: calc(1.2s + var(--k) * 0.09s);
+  }
+  @keyframes link-draw {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+  .const-links :global(.cross) {
+    stroke-dasharray: 0.02 0.03;
+  }
+  .const:global(.is-drawn) .const-links :global(.cross) {
+    animation: cross-in 0.8s ease both;
+    animation-delay: calc(1.6s + var(--k) * 0.06s);
+    stroke-dashoffset: 0;
+  }
+  @keyframes cross-in {
+    from { opacity: 0; }
+    to { opacity: 0.35; }
+  }
+  .const-links :global(.link.is-hot) {
+    opacity: 1;
+    stroke-width: 2;
+  }
+  .const-links :global(.pulse) {
+    filter: drop-shadow(0 0 4px currentColor);
+  }
+
+  .const-rows {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    gap: 1.05rem 1.4rem;
+  }
+  .const-rows li {
+    display: contents;
+  }
+  .const-k {
+    justify-self: end;
     font-family: var(--font-mono);
     font-size: 0.72rem;
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--c);
   }
-
-  /* the drum: one slot, neighbours peek above and below */
-  .drum {
-    display: none;
-    position: relative;
-    width: 100%;
-    height: 2.75rem;
-    overflow: hidden;
-    perspective: 420px;
-    -webkit-mask-image: linear-gradient(180deg, transparent, #000 32%, #000 68%, transparent);
-    mask-image: linear-gradient(180deg, transparent, #000 32%, #000 68%, transparent);
+  .const-items {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem 2.1rem;
+    text-align: left;
   }
-  .face {
-    position: absolute;
-    left: 50%;
-    top: 50%;
+  .const-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
     font-size: 1rem;
     font-weight: 500;
     white-space: nowrap;
-    transform-origin: 50% 50% -0.9rem;
-    transition: transform 0.7s cubic-bezier(0.3, 0.9, 0.3, 1.15), opacity 0.7s var(--ease), color 0.7s;
+    transition: color 0.2s;
   }
-  .face[data-d='0'] {
-    transform: translate(-50%, -50%) rotateX(0deg);
-    opacity: 1;
-    color: var(--text);
+  :global(.js) .const-item {
+    animation: star-in 0.5s var(--ease) both;
+    animation-delay: calc(0.7s + var(--r) * 0.18s + var(--j) * 0.1s);
   }
-  .face[data-d='1'] {
-    transform: translate(-50%, 15%) rotateX(-62deg);
-    opacity: 0.45;
-    color: var(--text-3);
+  @keyframes star-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
   }
-  .face[data-d='-1'] {
-    transform: translate(-50%, -115%) rotateX(62deg);
-    opacity: 0.45;
-    color: var(--text-3);
+  .star {
+    position: relative;
+    z-index: 1;
+    width: 11px;
+    height: 11px;
+    flex: none;
+    background: var(--c);
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+    filter: drop-shadow(0 0 4px var(--c));
+    transition: transform 0.25s var(--ease);
   }
-  .face[data-d='2'] {
-    transform: translate(-50%, -50%) rotateX(180deg);
-    opacity: 0;
+  :global(.js) .star {
+    animation: twinkle 3.2s ease-in-out infinite;
+    animation-delay: calc(var(--r) * -0.9s + var(--j) * -1.3s);
   }
-  .face:global(.no-anim) {
-    transition: none;
+  @keyframes twinkle {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(0.7) rotate(45deg); opacity: 0.65; }
   }
-  .flat {
-    font-size: 0.98rem;
+  .const-item:global(.is-hot) {
+    color: var(--c);
   }
-  :global(.js) .drum {
-    display: block;
-  }
-  :global(.js) .flat {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
+  .const-item:global(.is-hot) .star {
+    animation: none;
+    transform: scale(1.7);
   }
   @media (prefers-reduced-motion: reduce) {
-    :global(.js) .drum {
-      display: none;
-    }
-    :global(.js) .flat {
-      position: static;
-      width: auto;
-      height: auto;
-      overflow: visible;
-      clip: auto;
-      white-space: normal;
-    }
-    :global(.js) .drums li::before {
+    :global(.js) .const-item,
+    :global(.js) .star,
+    .const:global(.is-drawn) .const-links :global(.link) {
       animation: none;
     }
-    .drums li {
-      padding-block: 0.25rem;
+    .const-links :global(.link) {
+      stroke-dashoffset: 0;
     }
   }
-  @media (max-width: 760px) {
-    .drums {
+  @media (max-width: 640px) {
+    .const-rows {
       grid-template-columns: 1fr;
-      gap: 0.6rem;
-      max-width: 22rem;
+      gap: 0.4rem;
+    }
+    .const-k {
+      justify-self: start;
+      margin-top: 0.7rem;
+    }
+    .const-items {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.5rem;
+      padding-left: 0.2rem;
     }
   }
 
@@ -870,7 +880,7 @@ const objs = objLayout.flatMap((o, i) => {
 
 <script>
   import { initHeroField } from '../scripts/hero-field';
-  import { initDrums } from '../scripts/drum';
+  import { initConstellation } from '../scripts/constellation';
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const field = document.querySelector<HTMLCanvasElement>('.hero-field');
@@ -922,8 +932,9 @@ const objs = objLayout.flatMap((o, i) => {
     requestAnimationFrame(frame);
   });
 
-  // Research / Build / Interests rotating drums
-  if (!reduced) initDrums([...document.querySelectorAll<HTMLElement>('.drums li')]);
+  // Research / Build / Interests constellation
+  const constEl = document.querySelector<HTMLElement>('[data-const]');
+  if (constEl) initConstellation(constEl);
 
   // tracker confidence flickers like a live detector
   if (!reduced) {
