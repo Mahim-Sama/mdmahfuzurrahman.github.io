@@ -43,26 +43,26 @@
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #f5f4ef;
-  --bg-elev: #ffffff;
-  --bg-sunk: #ebe9e2;
-  --line: rgb(16 24 22 / 0.1);
-  --line-strong: rgb(16 24 22 / 0.2);
-  --text: #121816;
-  --text-2: #4c5753;
-  --text-3: #7a8480;
+  --bg: #e4f3ec; /* soft mint */
+  --bg-elev: #f2fbf7;
+  --bg-sunk: #d3eadf;
+  --line: rgb(14 58 46 / 0.12);
+  --line-strong: rgb(14 58 46 / 0.24);
+  --text: #0f1f1a;
+  --text-2: #405a50;
+  --text-3: #6b857a;
   --accent: #0b8a72;
   --accent-ink: #ffffff;
   --accent-soft: rgb(11 138 114 / 0.1);
-  --grid: rgb(16 24 22 / 0.045);
-  --shadow: 0 1px 2px rgb(16 24 22 / 0.04), 0 18px 36px -24px rgb(16 24 22 / 0.25);
+  --grid: rgb(14 58 46 / 0.05);
+  --shadow: 0 1px 2px rgb(14 58 46 / 0.05), 0 18px 36px -24px rgb(14 58 46 / 0.28);
   --fig-2: #c27c0e;
   --fig-3: #6c4fd8;
   --fig-4: #2a6fd6;
   --fig-bad: #d93d2b;
-  --fig-ink: #121816;
-  --fig-mute: #7a8480;
-  --fig-bg: #ebe9e2;
+  --fig-ink: #0f1f1a;
+  --fig-mute: #6b857a;
+  --fig-bg: #d3eadf;
 }
 
 /* ------------------------------------------------------------------ */
