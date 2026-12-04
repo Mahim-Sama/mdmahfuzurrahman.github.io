@@ -1,25 +1,86 @@
 ---
 import { profile, education, tests, skills } from '../data/site';
+
+// Key terms get an "attention" highlight that sweeps in behind them.
+const terms = ['TriCosmos', 'WALDO', 'world models', 'world-model'];
+const termRe = new RegExp(`(${terms.join('|')})`, 'g');
+const split = (text: string) => text.split(termRe).filter(Boolean);
+
+// Rough "embedding space": topics sharing a group light up together on hover.
+const groups: Record<string, string[]> = {
+  'World Models': ['perception', 'generative'],
+  'Autonomous Driving': ['perception'],
+  'Computer Vision': ['perception'],
+  'Vision Robotics': ['perception'],
+  Cybersecurity: ['security'],
+  'Cyber Defense': ['security'],
+  'AI Security': ['security', 'learning'],
+  'Adversarial ML': ['security', 'learning'],
+  'Vision-Language Models': ['perception', 'generative'],
+  'Generative AI': ['generative'],
+  'Graph Neural Networks': ['learning'],
+};
+
+// "Reading 20 · Listening 22 · ..." -> bars out of 30
+const sections = (detail: string) =>
+  [...detail.matchAll(/([A-Za-z]+)\s+(\d+)/g)].map((m) => ({ k: m[1], v: Number(m[2]) }));
+
+// a decaying, slightly noisy training-loss curve (deterministic)
+const W = 120, H = 30, N = 56;
+const pts = Array.from({ length: N }, (_, i) => {
+  const t = i / (N - 1);
+  const loss = 0.1 + 0.85 * Math.exp(-3.6 * t) + 0.07 * Math.sin(i * 1.9) * (1 - t) ** 1.3 + 0.015 * Math.sin(i * 5.3);
+  return [t * W, H - 3 - Math.min(1, loss) * (H - 6)] as const;
+});
+const curve = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
+const last = pts[pts.length - 1];
 ---
 
 <section class="section" id="about">
   <div class="wrap">
     <div class="section-head" data-reveal>
       <p class="eyebrow"><b>01</b> About</p>
-      <h2 class="h-display">From <em>papers</em> to production code.</h2>
+      <h2 class="h-display">
+        From <em class="decode"><span class="sr-only">papers</span><span aria-hidden="true" data-scramble="papers">papers</span></em> to production code.
+      </h2>
     </div>
 
     <div class="about-grid">
       <div class="about-text" data-reveal>
-        {profile.about.map((p) => <p>{p}</p>)}
+        {
+          profile.about.map((p) => (
+            <p>
+              {split(p).map((part, n) =>
+                terms.includes(part) ? <mark class="attn" style={`--n:${n}`}>{part}</mark> : part,
+              )}
+            </p>
+          ))
+        }
 
         <h3 class="mini-head">Research interests</h3>
-        <ul class="tags interests">
-          {profile.interests.map((i) => <li class="tag">{i}</li>)}
+        <ul class="tags interests" data-interests>
+          {
+            profile.interests.map((i) => (
+              <li class="tag" tabindex="0" data-groups={(groups[i] ?? []).join(' ')}>
+                {i}
+              </li>
+            ))
+          }
         </ul>
+        <p class="probe mono" data-probe aria-hidden="true">hover a topic to see its neighbours in embedding space</p>
       </div>
 
       <aside class="facts card" data-reveal aria-label="Education and scores">
+        <div class="facts-bar" aria-hidden="true">
+          <span class="dots"><i></i><i></i><i></i></span>
+          <span class="mono">profile.ckpt</span>
+          <svg class="loss" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+            <path class="loss-area" d={`${curve}L${W} ${H}L0 ${H}Z`} />
+            <path class="loss-line" d={curve} pathLength="1" />
+            <circle class="loss-dot" cx={last[0]} cy={last[1]} r="1.8" />
+          </svg>
+          <span class="mono loss-k">loss ↓</span>
+        </div>
         <div class="fact">
           <p class="fact-k">Education</p>
           {
@@ -38,14 +99,31 @@ import { profile, education, tests, skills } from '../data/site';
           tests.map((t) => (
             <div class="fact">
               <p class="fact-k">{t.name}</p>
-              <p class="fact-v big">{t.score}</p>
-              <p class="fact-s mono">{t.detail}</p>
+              <p class="fact-v big">
+                <span data-num={t.score}>{t.score}</span><small class="of">/ 120</small>
+              </p>
+              {sections(t.detail).length ? (
+                <ul class="meters" title={t.detail}>
+                  {sections(t.detail).map((m, n) => (
+                    <li style={`--v:${m.v / 30}; --n:${n}`}>
+                      <span class="m-k">{m.k}</span>
+                      <span class="m-bar"><i></i></span>
+                      <b>{m.v}</b>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p class="fact-s mono">{t.detail}</p>
+              )}
             </div>
           ))
         }
         <div class="fact">
           <p class="fact-k">Based in</p>
-          <p class="fact-v">{profile.location}</p>
+          <p class="fact-v">
+            <span class="live" aria-hidden="true"></span>{profile.location}
+            <span class="clock mono" data-clock hidden></span>
+          </p>
           <p class="fact-s">Open to research collaborations and ML roles</p>
         </div>
       </aside>
@@ -53,12 +131,14 @@ import { profile, education, tests, skills } from '../data/site';
 
     <div class="skills" data-reveal>
       {
-        skills.map((s) => (
-          <div class="skill">
-            <h3 class="mini-head">{s.group}</h3>
+        skills.map((s, g) => (
+          <div class="skill" style={`--g:${g}`}>
+            <h3 class="mini-head">
+              <span class="idx">{String(g + 1).padStart(2, '0')}</span> {s.group}
+            </h3>
             <ul>
-              {s.items.map((i) => (
-                <li>{i}</li>
+              {s.items.map((i, n) => (
+                <li style={`--n:${n}`}>{i}</li>
               ))}
             </ul>
           </div>
@@ -156,6 +236,286 @@ import { profile, education, tests, skills } from '../data/site';
     font-size: 0.95rem;
   }
 
+  /* ---- decode: "papers" resolves out of noise ---- */
+  .decode [data-scramble] {
+    display: inline-block;
+    cursor: default;
+    min-width: 1ch;
+  }
+  .decode:hover {
+    text-shadow: 0 0 24px color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+
+  /* ---- attention highlight behind key terms ---- */
+  .attn {
+    padding: 0.05em 0.25em;
+    margin: 0 -0.1em;
+    border-radius: 4px;
+    color: var(--text);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 28%, transparent), color-mix(in srgb, var(--accent) 10%, transparent)) no-repeat 0 100% / 0% 100%;
+    transition: background-size 0.9s var(--ease) calc(0.5s + var(--n) * 0.12s), color 0.2s;
+  }
+  .about-text:global(.is-in) .attn {
+    background-size: 100% 100%;
+  }
+  .attn:hover {
+    color: var(--accent);
+  }
+
+  /* ---- interests: embedding-space neighbours ---- */
+  .interests .tag {
+    cursor: default;
+    transition: opacity 0.25s, color 0.2s, border-color 0.2s, background-color 0.2s, transform 0.25s var(--ease);
+  }
+  .interests.is-probing .tag {
+    opacity: 0.3;
+  }
+  .interests.is-probing .tag.is-near {
+    opacity: 1;
+    color: var(--accent);
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+    background: var(--accent-soft);
+  }
+  .interests.is-probing .tag.is-self {
+    transform: translateY(-2px);
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+  .probe {
+    min-height: 1.2em;
+    margin-top: 0.1rem;
+    font-size: 0.7rem;
+    color: var(--text-3);
+    transition: color 0.2s;
+  }
+  .probe.is-live {
+    color: var(--accent);
+  }
+
+  /* ---- facts card: header strip with a training-loss curve ---- */
+  .facts {
+    position: relative;
+    overflow: hidden;
+  }
+  .facts::before,
+  .skill::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%);
+    transition: opacity 0.3s;
+  }
+  .facts:hover::before,
+  .skill:hover::before {
+    opacity: 1;
+  }
+  .facts > *,
+  .skill > * {
+    position: relative;
+    z-index: 1;
+  }
+  .facts-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.6rem 1rem;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-sunk);
+    color: var(--text-3);
+  }
+  .facts-bar .mono {
+    font-size: 0.68rem;
+    white-space: nowrap;
+  }
+  .dots {
+    display: flex;
+    gap: 5px;
+  }
+  .dots i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--line-strong);
+  }
+  .loss {
+    flex: 1;
+    min-width: 0;
+    height: 26px;
+    overflow: visible;
+  }
+  .loss path {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+  }
+  .loss-line {
+    stroke: var(--accent);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    filter: drop-shadow(0 0 3px color-mix(in srgb, var(--accent) 60%, transparent));
+  }
+  .loss-area {
+    fill: var(--accent-soft);
+    opacity: 0;
+    stroke: none;
+  }
+  .loss-dot {
+    fill: var(--accent);
+    opacity: 0;
+  }
+  .loss-k {
+    color: var(--accent);
+  }
+  .facts:global(.is-in) .loss-line {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 1.8s cubic-bezier(0.45, 0, 0.2, 1) 0.3s;
+  }
+  .facts:global(.is-in) .loss-area {
+    opacity: 1;
+    transition: opacity 0.8s ease 1.6s;
+  }
+  .facts:global(.is-in) .loss-dot {
+    opacity: 1;
+    transition: opacity 0.3s ease 2s;
+    animation: blip 2s ease-in-out 2.1s infinite;
+  }
+  @keyframes blip {
+    50% { opacity: 0.25; }
+  }
+
+  /* ---- TOEFL: score + per-section meters ---- */
+  .fact-v.big .of {
+    margin-left: 0.4rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-3);
+  }
+  .meters {
+    display: grid;
+    gap: 0.4rem;
+    margin-top: 0.8rem;
+  }
+  .meters li {
+    display: grid;
+    grid-template-columns: 4.6rem 1fr 1.4rem;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--text-3);
+  }
+  .meters b {
+    font-weight: 500;
+    text-align: right;
+    color: var(--text-2);
+  }
+  .m-bar {
+    position: relative;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--bg-sunk);
+    box-shadow: inset 0 0 0 1px var(--line);
+    overflow: hidden;
+  }
+  .m-bar i {
+    position: absolute;
+    inset: 0;
+    border-radius: 3px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 45%, transparent), var(--accent));
+    transform-origin: left;
+    transform: scaleX(0);
+    transition: transform 1.1s var(--ease) calc(0.5s + var(--n) * 0.12s);
+  }
+  .facts:global(.is-in) .m-bar i {
+    transform: scaleX(var(--v));
+  }
+  .meters li:hover .m-bar i {
+    filter: brightness(1.25);
+  }
+  .meters li:hover {
+    color: var(--text);
+  }
+
+  /* ---- location: live dot + local time ---- */
+  .live {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 0.55rem;
+    border-radius: 50%;
+    vertical-align: 0.08em;
+    background: var(--accent);
+    animation: ping 2.4s infinite;
+  }
+  @keyframes ping {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
+    70%, 100% { box-shadow: 0 0 0 8px transparent; }
+  }
+  .clock {
+    margin-left: 0.5rem;
+    font-size: 0.7rem;
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---- skills: spotlight cells, staggered rows, prompt on hover ---- */
+  .skill {
+    position: relative;
+  }
+  .skill .idx {
+    margin-right: 0.35rem;
+    color: var(--accent);
+  }
+  .skill li {
+    position: relative;
+    padding-left: 0;
+    cursor: default;
+    transition: transform 0.25s var(--ease), color 0.2s, opacity 0.5s var(--ease) calc(0.25s + var(--g) * 0.1s + var(--n) * 0.045s), translate 0.5s var(--ease) calc(0.25s + var(--g) * 0.1s + var(--n) * 0.045s);
+  }
+  :global(.js) .skills:not(:global(.is-in)) .skill li {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  .skill li::before {
+    content: '>';
+    position: absolute;
+    left: -0.9rem;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    line-height: 1.9;
+    color: var(--accent);
+    opacity: 0;
+    transition: opacity 0.2s, left 0.25s var(--ease);
+  }
+  .skill li:hover {
+    transform: translateX(0.9rem);
+    color: var(--accent);
+  }
+  .skill li:hover::before {
+    opacity: 1;
+    left: -0.9rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .attn,
+    .m-bar i,
+    .loss-line,
+    .skill li {
+      transition: none;
+    }
+    .attn { background-size: 100% 100%; }
+    .m-bar i { transform: scaleX(var(--v)); }
+    .loss-line { stroke-dashoffset: 0; }
+    .loss-area, .loss-dot { opacity: 1; animation: none; }
+    :global(.js) .skills:not(:global(.is-in)) .skill li { opacity: 1; translate: none; }
+    .live { animation: none; }
+  }
+
   @media (max-width: 900px) {
     .about-grid {
       grid-template-columns: 1fr;
@@ -165,3 +525,8 @@ import { profile, education, tests, skills } from '../data/site';
     }
   }
 </style>
+
+<script>
+  import { initAbout } from '../scripts/about';
+  initAbout();
+</script>
