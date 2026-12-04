@@ -17,30 +17,31 @@
   --radius-sm: 8px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 
-  /* single palette: deep void, emerald glow, ember core */
+  /* single palette, cyberpunk: black void, neon emerald, crimson core, ember heat */
   color-scheme: dark;
-  --bg: #030706;
-  --bg-elev: #08120f;
-  --bg-sunk: #020504;
-  --line: rgb(110 255 200 / 0.08);
-  --line-strong: rgb(110 255 200 / 0.18);
-  --text: #dff0e8;
-  --text-2: #93aca2;
-  --text-3: #668077;
-  --accent: #34e89b;
-  --accent-ink: #02170e;
-  --accent-soft: rgb(52 232 155 / 0.12);
-  --ember: #ff7a3d;
-  --grid: rgb(110 255 200 / 0.03);
-  --shadow: 0 1px 0 rgb(110 255 200 / 0.04) inset, 0 24px 44px -26px rgb(0 0 0 / 0.9);
+  --bg: #040509;
+  --bg-elev: #0a0d14;
+  --bg-sunk: #020306;
+  --line: rgb(150 200 255 / 0.08);
+  --line-strong: rgb(150 200 255 / 0.17);
+  --text: #e6ecf5;
+  --text-2: #98a3b8;
+  --text-3: #6b7791;
+  --accent: #2ef5a8; /* neon emerald */
+  --accent-ink: #011a10;
+  --accent-soft: rgb(46 245 168 / 0.12);
+  --crimson: #ff2e6e; /* hot crimson-magenta */
+  --ember: #ff7a2f;
+  --grid: rgb(150 200 255 / 0.028);
+  --shadow: 0 1px 0 rgb(150 200 255 / 0.04) inset, 0 24px 44px -26px rgb(0 0 0 / 0.9);
   /* extra hues for the research figures (hex only — read by canvas code) */
-  --fig-2: #ff8a4c;
-  --fig-3: #9a86ff;
-  --fig-4: #4fb0ff;
-  --fig-bad: #ff5d4d;
-  --fig-ink: #dff0e8;
-  --fig-mute: #668077;
-  --fig-bg: #020504;
+  --fig-2: #ff2e6e;
+  --fig-3: #a07cff;
+  --fig-4: #2fc8ff;
+  --fig-bad: #ff4d4d;
+  --fig-ink: #e6ecf5;
+  --fig-mute: #6b7791;
+  --fig-bg: #020306;
 }
 /* ------------------------------------------------------------------ */
 /* Base                                                                */
@@ -80,14 +81,17 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   /* faint engineering-paper grid */
+  /* the "core": ember centre, crimson body, emerald halo, dark vignette; then the grid */
   background-image:
-    radial-gradient(22% 16% at 50% 0%, rgb(255 122 61 / 0.1), transparent 75%),
-    radial-gradient(70% 46% at 50% -8%, rgb(52 232 155 / 0.1), transparent 72%),
+    radial-gradient(14% 12% at 50% 0%, rgb(255 122 47 / 0.13), transparent 75%),
+    radial-gradient(32% 22% at 50% 0%, rgb(255 46 110 / 0.09), transparent 75%),
+    radial-gradient(75% 52% at 50% -6%, rgb(46 245 168 / 0.09), transparent 72%),
+    radial-gradient(130% 100% at 50% 40%, transparent 55%, rgb(0 0 0 / 0.6) 100%),
     linear-gradient(var(--grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
-  background-position: 0 0, 0 0, -1px -1px, -1px -1px;
-  background-attachment: fixed, fixed, scroll, scroll;
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+  background-position: 0 0, 0 0, 0 0, 0 0, -1px -1px, -1px -1px;
+  background-attachment: fixed, fixed, fixed, fixed, scroll, scroll;
 }
 
 img,
@@ -115,8 +119,8 @@ a:hover {
 }
 
 ::selection {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--crimson);
+  color: #fff;
 }
 
 h1,
@@ -225,6 +229,8 @@ button {
 .h-display em {
   font-style: italic;
   color: var(--accent);
+  /* neon glow with a faint crimson / cyan split, like a CRT edge */
+  text-shadow: -1px 0 rgb(255 46 110 / 0.45), 1px 0 rgb(47 200 255 / 0.35), 0 0 22px rgb(46 245 168 / 0.35);
 }
 
 .lede {
@@ -283,6 +289,7 @@ button {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-ink);
+  box-shadow: 0 0 22px -4px rgb(46 245 168 / 0.55);
 }
 .btn-primary:hover {
   background: transparent;
