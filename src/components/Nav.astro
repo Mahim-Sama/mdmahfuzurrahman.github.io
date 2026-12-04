@@ -32,10 +32,6 @@ const links = [
       <a class="btn btn-sm cv-btn" href={url(profile.cv)} target="_blank" rel="noopener">
         <Icon name="file" size={15} /> CV
       </a>
-      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch colour theme">
-        <Icon name="sun" class="i-sun" />
-        <Icon name="moon" class="i-moon" />
-      </button>
       <button class="icon-btn menu-btn" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu" data-menu>
         <Icon name="menu" class="i-open" />
         <Icon name="close" class="i-close" />
@@ -138,10 +134,6 @@ const links = [
     width: 1.05rem;
     height: 1.05rem;
   }
-  :global([data-theme='dark']) .icon-btn :global(.i-moon),
-  :global([data-theme='light']) .icon-btn :global(.i-sun) {
-    display: none;
-  }
   .menu-btn {
     display: none;
   }
@@ -200,17 +192,6 @@ const links = [
   const onScroll = () => nav.classList.toggle('is-scrolled', window.scrollY > 8);
   onScroll();
   window.addEventListener('scroll', onScroll, { passive: true });
-
-  // Theme toggle
-  document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
-    const root = document.documentElement;
-    const next = root.dataset.theme === 'light' ? 'dark' : 'light';
-    root.dataset.theme = next;
-    try {
-      localStorage.setItem('theme', next);
-    } catch (_) {}
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'light' ? '#e4f3ec' : '#0a0c0c');
-  });
 
   // Mobile menu
   const btn = document.querySelector<HTMLButtonElement>('[data-menu]')!;

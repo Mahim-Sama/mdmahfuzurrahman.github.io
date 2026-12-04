@@ -18,14 +18,14 @@ const ogImage = new URL(url('favicon/Logo.png'), Astro.site);
 ---
 
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    <meta name="theme-color" content="#0a0c0c" />
+    <meta name="theme-color" content="#030706" />
 
     <link rel="icon" href={url('favicon/favicon.ico')} sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href={url('favicon/favicon-32x32.png')} />
@@ -56,20 +56,8 @@ const ogImage = new URL(url('favicon/Logo.png'), Astro.site);
       ],
     })} />
 
-    <!-- Apply the saved theme before first paint to avoid a flash. -->
     <script is:inline>
-      (() => {
-        const root = document.documentElement;
-        root.classList.add('js');
-        let theme = 'dark';
-        try {
-          theme = localStorage.getItem('theme') ||
-            (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-        } catch (_) {}
-        root.dataset.theme = theme;
-        document.querySelector('meta[name="theme-color"]')
-          ?.setAttribute('content', theme === 'light' ? '#e4f3ec' : '#0a0c0c');
-      })();
+      document.documentElement.classList.add('js');
     </script>
   </head>
   <body>
