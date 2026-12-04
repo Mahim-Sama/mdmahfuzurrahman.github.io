@@ -1,5 +1,5 @@
 ---
-import { profile, education, tests, skills } from '../data/site';
+import { profile, education, tests, skills, experience } from '../data/site';
 
 // Key terms get an "attention" highlight that sweeps in behind them.
 const terms = ['TriCosmos', 'WALDO', 'world models', 'world-model'];
@@ -25,15 +25,14 @@ const groups: Record<string, string[]> = {
 const sections = (detail: string) =>
   [...detail.matchAll(/([A-Za-z]+)\s+(\d+)/g)].map((m) => ({ k: m[1], v: Number(m[2]) }));
 
-// a decaying, slightly noisy training-loss curve (deterministic)
-const W = 120, H = 30, N = 56;
-const pts = Array.from({ length: N }, (_, i) => {
-  const t = i / (N - 1);
-  const loss = 0.1 + 0.85 * Math.exp(-3.6 * t) + 0.07 * Math.sin(i * 1.9) * (1 - t) ** 1.3 + 0.015 * Math.sin(i * 5.3);
-  return [t * W, H - 3 - Math.min(1, loss) * (H - 6)] as const;
-});
-const curve = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
-const last = pts[pts.length - 1];
+// Header track: real milestones from the data, read like saved checkpoints.
+const yy = (text: string) => text.match(/\b20(\d\d)\b/)?.[1];
+const job = experience[0];
+const ckpts = [
+  education[0] && yy(education[0].period) && { k: `B.Sc '${yy(education[0].period)}`, full: `${education[0].degree} · ${education[0].period}` },
+  job && yy(job.period) && { k: `ML '${yy(job.period)}`, full: `${job.role} · ${job.org} · since ${job.period.split(/\s+[—-]/)[0]}` },
+  { k: 'now', full: profile.now ? `Now: ${profile.now}` : 'Now' },
+].filter(Boolean) as { k: string; full: string }[];
 ---
 
 <section class="section" id="about">
@@ -71,15 +70,19 @@ const last = pts[pts.length - 1];
       </div>
 
       <aside class="facts card" data-reveal aria-label="Education and scores">
-        <div class="facts-bar" aria-hidden="true">
+        <div class="facts-bar">
           <span class="dots"><i></i><i></i><i></i></span>
           <span class="mono">profile.ckpt</span>
-          <svg class="loss" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
-            <path class="loss-area" d={`${curve}L${W} ${H}L0 ${H}Z`} />
-            <path class="loss-line" d={curve} pathLength="1" />
-            <circle class="loss-dot" cx={last[0]} cy={last[1]} r="1.8" />
-          </svg>
-          <span class="mono loss-k">loss ↓</span>
+          <ol class="ckpts">
+            {
+              ckpts.map((c, k) => (
+                <li class:list={['mono', { now: k === ckpts.length - 1 }]} style={`--k:${k}`} title={c.full}>
+                  <i></i>
+                  {c.k}
+                </li>
+              ))
+            }
+          </ol>
         </div>
         <div class="fact">
           <p class="fact-k">Education</p>
@@ -293,7 +296,7 @@ const last = pts[pts.length - 1];
     color: var(--accent);
   }
 
-  /* ---- facts card: header strip with a training-loss curve ---- */
+  /* ---- facts card: header strip with career checkpoints ---- */
   .facts {
     position: relative;
     overflow: hidden;
@@ -341,51 +344,68 @@ const last = pts[pts.length - 1];
     border-radius: 50%;
     background: var(--line-strong);
   }
-  .loss {
+  /* checkpoints: a track draws across, each milestone pops in, "now" keeps pulsing */
+  .ckpts {
+    position: relative;
     flex: 1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
     min-width: 0;
-    height: 26px;
-    overflow: visible;
+    margin: 0 0 0 0.4rem;
+    padding: 0;
+    list-style: none;
   }
-  .loss path {
-    fill: none;
-    vector-effect: non-scaling-stroke;
+  .ckpts::before {
+    content: '';
+    position: absolute;
+    left: 4px;
+    right: 2.2rem;
+    top: 50%;
+    height: 1px;
+    background: linear-gradient(90deg, var(--line-strong), var(--accent));
+    transform-origin: left;
+    transform: scaleX(0);
+    transition: transform 1.4s cubic-bezier(0.45, 0, 0.2, 1) 0.3s;
   }
-  .loss-line {
-    stroke: var(--accent);
-    stroke-width: 1.5;
-    stroke-linejoin: round;
-    stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-    filter: drop-shadow(0 0 3px color-mix(in srgb, var(--accent) 60%, transparent));
+  .facts:global(.is-in) .ckpts::before {
+    transform: scaleX(1);
   }
-  .loss-area {
-    fill: var(--accent-soft);
+  .ckpts li {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding-right: 0.35rem;
+    font-size: 0.64rem;
+    white-space: nowrap;
+    background: var(--bg-sunk);
+    cursor: default;
     opacity: 0;
-    stroke: none;
+    transition: opacity 0.4s ease calc(0.4s + var(--k) * 0.45s), color 0.2s;
   }
-  .loss-dot {
-    fill: var(--accent);
-    opacity: 0;
+  .facts:global(.is-in) .ckpts li {
+    opacity: 1;
   }
-  .loss-k {
+  .ckpts i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: 1.5px solid var(--text-3);
+    background: var(--bg-sunk);
+  }
+  .ckpts li:hover {
+    color: var(--text);
+  }
+  .ckpts .now {
     color: var(--accent);
   }
-  .facts:global(.is-in) .loss-line {
-    stroke-dashoffset: 0;
-    transition: stroke-dashoffset 1.8s cubic-bezier(0.45, 0, 0.2, 1) 0.3s;
+  .ckpts .now i {
+    border-color: var(--accent);
+    background: var(--accent);
   }
-  .facts:global(.is-in) .loss-area {
-    opacity: 1;
-    transition: opacity 0.8s ease 1.6s;
-  }
-  .facts:global(.is-in) .loss-dot {
-    opacity: 1;
-    transition: opacity 0.3s ease 2s;
-    animation: blip 2s ease-in-out 2.1s infinite;
-  }
-  @keyframes blip {
-    50% { opacity: 0.25; }
+  .facts:global(.is-in) .ckpts .now i {
+    animation: ping 2.4s 2s infinite;
   }
 
   /* ---- TOEFL: score + per-section meters ---- */
@@ -504,14 +524,16 @@ const last = pts[pts.length - 1];
   @media (prefers-reduced-motion: reduce) {
     .attn,
     .m-bar i,
-    .loss-line,
+    .ckpts::before,
+    .ckpts li,
     .skill li {
       transition: none;
     }
     .attn { background-size: 100% 100%; }
     .m-bar i { transform: scaleX(var(--v)); }
-    .loss-line { stroke-dashoffset: 0; }
-    .loss-area, .loss-dot { opacity: 1; animation: none; }
+    .ckpts::before { transform: none; }
+    .ckpts li { opacity: 1; }
+    .ckpts .now i { animation: none !important; }
     :global(.js) .skills:not(:global(.is-in)) .skill li { opacity: 1; translate: none; }
     .live { animation: none; }
   }

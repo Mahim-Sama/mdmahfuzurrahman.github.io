@@ -5,11 +5,11 @@ import { experience } from '../data/site';
 // Each highlight gets a small live diagram of what it describes (drawn in src/scripts/experience.ts).
 const vizFor: Record<string, { viz: string; kind: string }> = {
   'TriCosmos world model': { viz: 'forecast', kind: 'world model' },
-  'Agentic one-shot retrieval': { viz: 'retrieval', kind: 'retrieval cascade' },
+  'Agentic one-shot retrieval': { viz: 'retrieval', kind: 'one-shot' },
   'GraphRAG for detection': { viz: 'graph', kind: 'graphrag' },
   'VLM fine-tuning & evaluation': { viz: 'eval', kind: 'fine-tune · eval' },
-  'Clustering research': { viz: 'cluster', kind: 'fuzzy c-means' },
-  'RAG in production': { viz: 'rag', kind: 'rag · fastapi' },
+  'Clustering research': { viz: 'cluster', kind: 'clustering' },
+  'RAG in production': { viz: 'rag', kind: 'rag · on-prem' },
 };
 
 // Which highlights mention a stack tag, derived from their text ("CLIP / SigLIP2" matches either name).

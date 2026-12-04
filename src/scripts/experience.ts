@@ -2,10 +2,11 @@
  * Live diagrams for the Experience highlights. Each canvas replays what the
  * work actually does, and a few of them really compute it:
  *   forecast   RGB / thermal / LiDAR frames -> world model -> next two seconds
- *   retrieval  detector -> embedding match -> DINOv2 -> ReAct agent, narrowing 20 candidates to 1
- *   graph      detection -> knowledge-graph lookup -> context flows back (GraphRAG)
+ *   retrieval  one query photo; detector boxes everything in a crowded scene, CLIP/SigLIP2 drop
+ *              the wrong categories, DINOv2 the lookalikes, the ReAct agent picks the exact one
+ *   graph      region features -> knowledge-graph lookup -> context flows back (GraphRAG)
  *   eval       fine-tuning loss falls, then each generated image is checked
- *   cluster    real fuzzy c-means (m = 2) running on a point cloud, live objective J
+ *   cluster    real fuzzy c-means (m = 2) on a feature cloud, live objective J
  *   rag        vector search with true nearest neighbours; hover to move the query
  * One shared animation loop runs only the canvases that are on screen.
  */
@@ -95,8 +96,9 @@ const forecast = (): Draw => (e) => {
   g.strokeStyle = rgba(p.acc, 0.35 + 0.35 * pul);
   g.lineWidth = 1;
   g.stroke();
-  txt(e, 'Cosmos 2.5B', bx + bw / 2, h * 0.46, rgba(p.text, 0.9), fs, 'center');
-  txt(e, '+ LoRA', bx + bw / 2, h * 0.46 + fs + 4, rgba(p.acc, 0.95), fs, 'center');
+  txt(e, 'Cosmos', bx + bw / 2, h * 0.5 - fs - 4, rgba(p.text, 0.9), fs, 'center');
+  txt(e, 'Predict2.5', bx + bw / 2, h * 0.5, rgba(p.text, 0.9), fs, 'center');
+  txt(e, '2B · LoRA', bx + bw / 2, h * 0.5 + fs + 4, rgba(p.acc, 0.95), fs, 'center');
   txt(e, '→ next 2 s', w * 0.66, h * 0.07, rgba(p.t2, 0.9), fs);
 
   for (let r = 0; r < 3; r++) {
@@ -128,82 +130,152 @@ const forecast = (): Draw => (e) => {
 };
 
 /* ------------------------------------------------------------------ */
-/* 2 · Agentic one-shot retrieval: a cascade that narrows 20 -> 1      */
+/* 2 · Agentic one-shot retrieval: find this exact car from one photo  */
 /* ------------------------------------------------------------------ */
-const retrieval = (): Draw => {
-  const N = 20;
-  const r = rng(11);
-  const ys = Array.from({ length: N }, () => r());
-  const rank = Array.from({ length: N }, (_, i) => i);
-  for (let i = N - 1; i > 0; i--) {
-    const j = Math.floor(r() * (i + 1));
-    [rank[i], rank[j]] = [rank[j], rank[i]];
+function car(g: CanvasRenderingContext2D, x: number, y: number, s: number, stripe: number, c: RGB, a: number, mark: RGB) {
+  g.lineWidth = 1;
+  rr(g, x - s * 0.5, y - s * 0.95, s, s * 0.5, 2);
+  g.fillStyle = rgba(c, 0.25 * a);
+  g.fill();
+  rr(g, x - s, y - s * 0.45, s * 2, s * 0.9, 2);
+  g.fillStyle = rgba(c, 0.35 * a);
+  g.fill();
+  g.strokeStyle = rgba(c, 0.9 * a);
+  g.stroke();
+  g.fillStyle = rgba(mark, 0.95 * a);
+  g.fillRect(x - s + s * 2 * stripe - 1, y - s * 0.45, 2.2, s * 0.9);
+  g.fillStyle = rgba(c, 0.9 * a);
+  for (const dx of [-0.55, 0.55]) {
+    g.beginPath();
+    g.arc(x + dx * s, y + s * 0.5, s * 0.2, 0, TAU);
+    g.fill();
   }
-  const keep = [12, 6, 4, 1]; // survivors after each stage
-  const dropAt = rank.map((k) => {
-    for (let s = 0; s < 4; s++) if (k >= keep[s]) return s;
-    return 4;
-  });
-  const names = ['OWLv2 · GDINO', 'SigLIP2 · CLIP', 'DINOv2', 'ReAct agent'];
+}
+function plane(g: CanvasRenderingContext2D, x: number, y: number, s: number, c: RGB, a: number) {
+  g.strokeStyle = rgba(c, 0.85 * a);
+  g.lineWidth = 1.6;
+  g.beginPath();
+  g.moveTo(x - s, y); g.lineTo(x + s, y);
+  g.moveTo(x + s * 0.05, y - s * 0.85); g.lineTo(x - s * 0.2, y + s * 0.85);
+  g.moveTo(x - s * 0.8, y - s * 0.35); g.lineTo(x - s * 0.9, y + s * 0.35);
+  g.stroke();
+}
+
+const retrieval = (): Draw => {
+  const r = rng(11);
+  // T = the target car, L = lookalike cars, P = aircraft, C = other clutter
+  const kinds = ['T', 'L', 'L', 'L', 'P', 'P', 'P', 'C', 'C', 'C', 'C', 'C', 'C', 'C'];
+  for (let i = kinds.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [kinds[i], kinds[j]] = [kinds[j], kinds[i]];
+  }
+  let nLook = 0;
+  const objs = kinds.map((k, i) => ({
+    k,
+    cx: (i % 7 + 0.5) / 7 + (r() - 0.5) * 0.05,
+    cy: (Math.floor(i / 7) + 0.5) / 2 + (r() - 0.5) * 0.16,
+    stripe: k === 'T' ? 0.28 : 0.5 + r() * 0.3,
+    // the stage that removes it: 1 = category check, 2 = fine-grained check, 4 = survives to the agent
+    drop: k === 'T' ? 4 : k === 'L' ? (nLook++ === 0 ? 2 : 4) : 1,
+    round: r() < 0.5,
+  }));
+  const stages = ['OWLv2·GDINO', 'SigLIP2·CLIP', 'DINOv2', 'ReAct agent'];
+  const dropAt = [0, 0.33, 0.49];
+
   return (e) => {
     const { g, w, h, p, t } = e;
-    const T = 7.5;
+    const T = 8;
     const u = (t % T) / T;
-    const v = clamp(u / 0.88) * 5;
-    const fade = 1 - clamp((u - 0.94) * 16);
     const fs = fsOf(w);
-    const bw = w * 0.15;
-    g.globalAlpha = fade;
+    g.globalAlpha = 1 - clamp((u - 0.95) * 20);
+    const s = Math.max(5, Math.min(7, w * 0.015));
+    const stage = u < 0.33 ? 0 : u < 0.49 ? 1 : u < 0.63 ? 2 : u < 0.84 ? 3 : -1;
 
-    for (let k = 0; k < 4; k++) {
-      const cx = w * (0.135 + 0.19 * k);
-      const active = v > k + 0.2 && v < k + 0.9;
-      rr(g, cx - bw / 2, h * 0.16, bw, h * 0.56, 6);
-      g.fillStyle = rgba(p.acc, active ? 0.1 : 0.03);
-      g.fill();
-      g.strokeStyle = rgba(active ? p.acc : p.t3, active ? 0.9 : 0.35);
+    // the one query photo
+    const ex = w * 0.035, ey = h * 0.3, ew = w * 0.13, eh = h * 0.42;
+    const exA = ease(clamp(u / 0.08));
+    txt(e, '1 photo', ex, h * 0.2, rgba(p.c2, exA), fs - 1);
+    rr(g, ex, ey, ew, eh, 5);
+    g.strokeStyle = rgba(p.c2, 0.8 * exA);
+    g.lineWidth = 1;
+    g.stroke();
+    car(g, ex + ew / 2, ey + eh / 2 + s * 0.2, s * 1.25, 0.28, p.c2, exA, p.text);
+
+    // the crowded scene
+    const sx = w * 0.2, sy = h * 0.2, sw = w * 0.77, sh = h * 0.6;
+    txt(e, 'crowded scene · training-free', sx, h * 0.09, rgba(p.t2, 0.9), fs - 1);
+    rr(g, sx, sy, sw, sh, 6);
+    g.fillStyle = rgba(p.t3, 0.05);
+    g.fill();
+    g.strokeStyle = rgba(p.t3, 0.3);
+    g.stroke();
+
+    const survivors = objs.filter((o) => o.drop === 4);
+    const inspect = stage === 3 ? survivors[Math.floor(((u - 0.63) / 0.21) * survivors.length * 2) % survivors.length] : null;
+    let target = { x: 0, y: 0 };
+    objs.forEach((o, i) => {
+      const x = sx + o.cx * sw, y = sy + o.cy * sh;
+      const gone = o.drop < 4 ? clamp((u - dropAt[o.drop]) * 8) : 0;
+      const dim = 1 - gone * 0.6;
+      if (o.k === 'T' || o.k === 'L') car(g, x, y, s, o.stripe, p.c2, dim, o.k === 'T' ? p.text : p.t3);
+      else if (o.k === 'P') plane(g, x, y, s, p.c3, dim);
+      else {
+        g.fillStyle = rgba(p.t3, 0.5 * dim);
+        g.beginPath();
+        if (o.round) g.arc(x, y, s * 0.55, 0, TAU);
+        else g.rect(x - s * 0.5, y - s * 0.5, s, s);
+        g.fill();
+      }
+      if (o.k === 'T') target = { x, y };
+
+      // detector proposal box
+      const det = clamp((u - 0.1 - i * 0.012) * 12);
+      let a = det * (1 - gone);
+      if (o.drop === 4 && o.k !== 'T') a *= 1 - clamp((u - 0.84) * 10);
+      if (a <= 0.02) return;
+      const won = o.k === 'T' && u > 0.84;
+      const hot = o === inspect || won;
+      const bw = s * 3.1, bh = s * 2.7;
+      g.setLineDash(stage === 0 ? [3, 2] : []);
+      g.strokeStyle = rgba(hot ? p.acc : p.t2, (hot ? 1 : 0.7) * a);
+      g.lineWidth = won ? 2 : 1;
+      g.strokeRect(x - bw / 2, y - bh / 2 - s * 0.1, bw, bh);
+      g.setLineDash([]);
+      if (won) txt(e, 'match', x, y - bh / 2 - 8, rgba(p.acc, clamp((u - 0.84) * 10)), fs, 'center');
+    });
+
+    // query photo -> match
+    const link = clamp((u - 0.86) * 8);
+    if (link > 0) {
+      g.setLineDash([3, 3]);
+      g.strokeStyle = rgba(p.acc, 0.7);
       g.lineWidth = 1;
-      g.stroke();
-      txt(e, names[k], cx, h * 0.9, rgba(p.t2, 0.9), fs - 1, 'center');
-      if (v > k + 0.55) txt(e, String(keep[k]), cx, h * 0.07, rgba(p.acc, 0.95), fs + 1, 'center');
-    }
-    // the agent calls its seven deterministic tools
-    const ax = w * (0.135 + 0.19 * 3);
-    const hop = Math.floor(t * 6) % 7;
-    for (let i = 0; i < 7; i++) {
-      const lit = v > 3.1 && v < 4.7 && i === hop;
       g.beginPath();
-      g.arc(ax - bw * 0.36 + (i * bw * 0.72) / 6, h * 0.23, lit ? 2.6 : 1.7, 0, TAU);
+      g.moveTo(ex + ew, ey + eh / 2);
+      g.lineTo(lerp(ex + ew, target.x - s * 1.6, link), lerp(ey + eh / 2, target.y, link));
+      g.stroke();
+      g.setLineDash([]);
+    }
+
+    // the cascade, with the active stage lit; the agent hops across its seven tools
+    let x = sx;
+    g.font = `${fs - 1}px ${p.mono}`;
+    stages.forEach((name, k) => {
+      const on = k === stage;
+      txt(e, name, x, h * 0.91, rgba(on ? p.acc : p.t3, on ? 1 : 0.8), fs - 1);
+      x += g.measureText(name).width + 4;
+      if (k < stages.length - 1) {
+        txt(e, '→', x, h * 0.91, rgba(p.t3, 0.7), fs - 1);
+        x += g.measureText('→').width + 4;
+      }
+    });
+    const hop = Math.floor(t * 7) % 7;
+    for (let i = 0; i < 7; i++) {
+      const lit = stage === 3 && i === hop;
+      g.beginPath();
+      g.arc(w * 0.97 - (6 - i) * 7, h * 0.09, lit ? 2.6 : 1.7, 0, TAU);
       g.fillStyle = lit ? rgba(p.acc, 1) : rgba(p.t3, 0.55);
       g.fill();
-    }
-
-    for (let i = 0; i < N; i++) {
-      const ds = dropAt[i];
-      const sv = Math.min(v, ds + 0.5);
-      const gone = clamp((v - (ds + 0.5)) * 2);
-      const win = ds === 4;
-      const x = w * (0.04 + 0.19 * sv);
-      const y = h * (0.22 + 0.46 * ys[i]) + (ds < 4 ? gone * h * 0.18 : 0);
-      const a = win ? 1 : 1 - gone;
-      if (a <= 0.02) continue;
-      g.beginPath();
-      g.arc(x, y, win ? 3.6 : 2.6, 0, TAU);
-      g.fillStyle = win ? rgba(p.acc, 1) : rgba(p.t3, 0.8 * a);
-      g.fill();
-      if (win && v > 4.4) {
-        const b = 9, c = rgba(p.acc, clamp((v - 4.4) * 3));
-        g.strokeStyle = c;
-        g.lineWidth = 1.5;
-        for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-          g.beginPath();
-          g.moveTo(x + sx * b, y + sy * (b - 4));
-          g.lineTo(x + sx * b, y + sy * b);
-          g.lineTo(x + sx * (b - 4), y + sy * b);
-          g.stroke();
-        }
-        txt(e, 'match', x, y - 16, c, fs, 'center');
-      }
     }
     g.globalAlpha = 1;
   };
@@ -213,17 +285,17 @@ const retrieval = (): Draw => {
 /* 3 · GraphRAG: detection asks the knowledge graph for context        */
 /* ------------------------------------------------------------------ */
 const graph = (): Draw => {
+  // illustrative entities: the graph tells the detector what a "car" relates to
   const nodes = [
-    { x: 0.58, y: 0.5, l: 'car' },
-    { x: 0.47, y: 0.22, l: 'road' },
-    { x: 0.76, y: 0.2, l: 'wheel' },
-    { x: 0.8, y: 0.52, l: 'tyre' },
-    { x: 0.7, y: 0.82, l: 'lane' },
-    { x: 0.47, y: 0.78, l: 'sign' },
-    { x: 0.93, y: 0.34, l: 'rim' },
-    { x: 0.92, y: 0.8, l: 'sky' },
+    { x: 0.6, y: 0.5, l: 'car' },
+    { x: 0.77, y: 0.2, l: 'vehicle' },
+    { x: 0.93, y: 0.42, l: 'truck' },
+    { x: 0.83, y: 0.72, l: 'wheel' },
+    { x: 0.46, y: 0.22, l: 'road' },
+    { x: 0.47, y: 0.8, l: 'lane' },
+    { x: 0.66, y: 0.86, l: 'sign' },
   ];
-  const edges = [[0, 1], [0, 2], [0, 3], [2, 3], [3, 6], [0, 4], [1, 5], [4, 5], [4, 7], [0, 5]];
+  const edges = [[0, 1], [2, 1], [0, 3], [2, 3], [0, 4], [4, 5], [4, 6], [5, 6]];
   // breadth-first depth from the node the detector asks about
   const depth = nodes.map(() => Infinity);
   depth[0] = 0;
@@ -291,11 +363,14 @@ const graph = (): Draw => {
     // query going out, context package coming back
     const out = clamp((u - 0.15) / 0.15);
     if (out > 0 && out < 1) {
-      g.beginPath();
-      g.arc(lerp(bx + bw, pos[0].x, ease(out)), lerp(by + bh / 2, pos[0].y, ease(out)), 3, 0, TAU);
-      g.fillStyle = rgba(p.text, 0.95);
-      g.fill();
+      // the region's image features travel as a little vector
+      const fx = lerp(bx + bw, pos[0].x, ease(out)), fy = lerp(by + bh / 2, pos[0].y, ease(out));
+      for (let k = 0; k < 5; k++) {
+        g.fillStyle = rgba(p.c2, 0.35 + 0.6 * Math.abs(Math.sin(k * 2.3)));
+        g.fillRect(fx - 10 + k * 4, fy - 2, 3, 4);
+      }
     }
+    if (u > 0.08 && u < 0.32) txt(e, 'features', bx + bw / 2, by + bh + 9, rgba(p.c2, 0.9), fs - 1, 'center');
     const back = clamp((u - 0.62) / 0.16);
     if (back > 0 && back < 1) {
       const k = ease(back);
@@ -304,7 +379,7 @@ const graph = (): Draw => {
       g.fill();
     }
     g.globalAlpha = 1;
-    txt(e, 'FalkorDB', w * 0.97, h * 0.07, rgba(p.t3, 0.9), fs - 1, 'right');
+    txt(e, 'FalkorDB · Docker', w * 0.97, h * 0.07, rgba(p.t3, 0.9), fs - 1, 'right');
   };
 };
 
@@ -479,7 +554,7 @@ const cluster = (): Draw => {
     const px = w * 0.05, py = h * 0.2, pw = w * 0.9, ph = h * 0.7;
     const X = (v: number) => px + v * pw, Y = (v: number) => py + v * ph;
     const fs = fsOf(w);
-    txt(e, 'fuzzy c-means · c=3 m=2', w * 0.04, h * 0.09, rgba(p.t2, 0.95), fs);
+    txt(e, 'AE features · fuzzy c-means', w * 0.04, h * 0.09, rgba(p.t2, 0.95), fs);
     txt(e, `iter ${String(iter).padStart(2, '0')} · J=${J.toFixed(3)}`, w * 0.96, h * 0.09, rgba(done ? p.acc : p.t2, 0.95), fs, 'right');
     txt(e, 'click to reseed', w * 0.96, h * 0.95, rgba(p.t3, 0.7), fs - 1, 'right');
 
@@ -551,7 +626,7 @@ const rag = (): Draw => {
     const X = (v: number) => px + v * pw, Y = (v: number) => py + v * ph;
 
     // the API call wrapping it all
-    txt(e, 'POST /query · FastAPI', px, h * 0.09, rgba(p.t2, 0.95), fs);
+    txt(e, 'POST /query · FastAPI · on-prem', px, h * 0.09, rgba(p.t2, 0.95), fs);
     if (uu > 0.9) txt(e, '200 OK', w * 0.97, h * 0.09, rgba(p.acc, 1), fs, 'right');
 
     // vector space with true nearest neighbours
@@ -655,10 +730,10 @@ const rag = (): Draw => {
 
 const SCENES: Record<string, { make: () => Draw; still: number }> = {
   forecast: { make: forecast, still: 6.4 * 0.8 },
-  retrieval: { make: retrieval, still: 7.5 * 0.9 },
+  retrieval: { make: retrieval, still: 8 * 0.9 },
   graph: { make: graph, still: 7 * 0.88 },
   eval: { make: evalScene, still: 7.5 * 0.88 },
-  cluster: { make: cluster, still: 5 },
+  cluster: { make: cluster, still: 3.5 },
   rag: { make: rag, still: 9 * 0.92 },
 };
 
