@@ -1,13 +1,40 @@
 ---
 import Icon from './Icon.astro';
 import { experience } from '../data/site';
+
+// Each highlight gets a small live diagram of what it describes (drawn in src/scripts/experience.ts).
+const vizFor: Record<string, { viz: string; kind: string }> = {
+  'TriCosmos world model': { viz: 'forecast', kind: 'world model' },
+  'Agentic one-shot retrieval': { viz: 'retrieval', kind: 'retrieval cascade' },
+  'GraphRAG for detection': { viz: 'graph', kind: 'graphrag' },
+  'VLM fine-tuning & evaluation': { viz: 'eval', kind: 'fine-tune · eval' },
+  'Clustering research': { viz: 'cluster', kind: 'fuzzy c-means' },
+  'RAG in production': { viz: 'rag', kind: 'rag · fastapi' },
+};
+
+// Which highlights mention a stack tag, derived from their text ("CLIP / SigLIP2" matches either name).
+const hitsFor = (job: (typeof experience)[number], tag: string) =>
+  job.highlights
+    .map((h, i) => ({ i, text: `${h.title} ${h.text}`.toLowerCase() }))
+    .filter(({ text }) => tag.split('/').some((part) => text.includes(part.trim().toLowerCase())))
+    .map(({ i }) => i)
+    .join(' ');
+
+// "Mar 2024 — Present" -> 2024-03, for the "time in role" counter
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const since = (period: string) => {
+  const m = period.match(/([A-Za-z]{3})[a-z]*\s+(\d{4})/);
+  if (!m) return '';
+  const mi = MONTHS.indexOf(m[1].toLowerCase());
+  return mi < 0 ? '' : `${m[2]}-${String(mi + 1).padStart(2, '0')}`;
+};
 ---
 
 <section class="section" id="experience">
   <div class="wrap">
     <div class="section-head" data-reveal>
       <p class="eyebrow"><b>04</b> Experience</p>
-      <h2 class="h-display">Shipping <em>multimodal</em> ML in industry.</h2>
+      <h2 class="h-display">Shipping <em class="modal">multimodal</em> ML in industry.</h2>
     </div>
 
     {
@@ -20,27 +47,46 @@ import { experience } from '../data/site';
                 {job.org} <Icon name="arrow" size={14} />
               </a>
             </div>
-            <p class="job-period mono">
-              <span class="live" aria-hidden="true" />
-              {job.period}
-            </p>
+            <div class="job-meta">
+              <p class="job-period mono">
+                <span class="live" aria-hidden="true" />
+                {job.period}
+              </p>
+              {/present/i.test(job.period) && since(job.period) && <p class="tenure mono" data-since={since(job.period)} hidden />}
+            </div>
           </header>
 
-          <ol class="highlights">
-            {job.highlights.map((h, i) => (
-              <li>
-                <span class="idx mono">{String(i + 1).padStart(2, '0')}</span>
-                <h4>{h.title}</h4>
-                <p>{h.text}</p>
-              </li>
-            ))}
+          <ol class="highlights" data-highlights>
+            {job.highlights.map((h, i) => {
+              const v = vizFor[h.title];
+              return (
+                <li class="hl" style={`--n:${i}`}>
+                  {v && (
+                    <figure class="viz" aria-hidden="true">
+                      <canvas data-viz={v.viz}></canvas>
+                    </figure>
+                  )}
+                  <div class="hl-body">
+                    <div class="hl-head">
+                      <span class="idx mono">{String(i + 1).padStart(2, '0')}</span>
+                      <h4>{h.title}</h4>
+                      {v && <span class="kind mono">{v.kind}</span>}
+                    </div>
+                    <p>{h.text}</p>
+                  </div>
+                </li>
+              );
+            })}
           </ol>
 
-          <ul class="tags job-stack" aria-label="Tools used">
+          <ul class="tags job-stack" aria-label="Tools used" data-stack>
             {job.stack.map((s) => (
-              <li class="tag">{s}</li>
+              <li class="tag" tabindex="0" data-hits={hitsFor(job, s)}>
+                {s}
+              </li>
             ))}
           </ul>
+          <p class="stack-hint mono" aria-hidden="true">hover a tool to see where it was used</p>
         </article>
       ))
     }
@@ -48,6 +94,19 @@ import { experience } from '../data/site';
 </section>
 
 <style>
+  /* the three modalities cycle through the heading word: RGB · thermal · LiDAR */
+  .modal {
+    background: linear-gradient(100deg, var(--accent), var(--fig-2), var(--fig-3), var(--accent)) 0 0 / 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    animation: modal-shift 7s linear infinite;
+  }
+  @keyframes modal-shift {
+    to { background-position: 250% 0; }
+  }
+
   .job {
     padding: clamp(1.5rem, 3.5vw, 2.5rem);
     border: 1px solid var(--line);
@@ -62,7 +121,6 @@ import { experience } from '../data/site';
     align-items: start;
     gap: 1rem 2rem;
     padding-bottom: 1.5rem;
-    border-bottom: 1px solid var(--line);
   }
   .job-role {
     font-family: var(--font-serif);
@@ -77,6 +135,11 @@ import { experience } from '../data/site';
     font-weight: 500;
     text-decoration: none;
   }
+  .job-meta {
+    display: grid;
+    justify-items: end;
+    gap: 0.45rem;
+  }
   .job-period {
     display: inline-flex;
     align-items: center;
@@ -85,6 +148,11 @@ import { experience } from '../data/site';
     border: 1px solid var(--line-strong);
     border-radius: 999px;
     color: var(--text-2);
+  }
+  .tenure {
+    font-size: 0.7rem;
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
   }
   .live {
     width: 7px;
@@ -100,54 +168,147 @@ import { experience } from '../data/site';
     100% { box-shadow: 0 0 0 0 transparent; }
   }
 
+  /* ---- highlight cards, each with a live diagram ---- */
   .highlights {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0;
+    gap: 1rem;
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  .highlights li {
-    display: grid;
-    grid-template-columns: 2.4rem 1fr;
-    align-content: start;
-    column-gap: 0.4rem;
-    padding: 1.5rem 1.5rem 1.5rem 0;
-    border-bottom: 1px solid var(--line);
+  .hl {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
+    transition: transform 0.3s var(--ease), border-color 0.25s, opacity 0.3s, box-shadow 0.3s;
   }
-  .highlights li:nth-child(even) {
-    padding-left: 1.5rem;
-    padding-right: 0;
-    border-left: 1px solid var(--line);
+  .hl::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%);
+    transition: opacity 0.3s;
+  }
+  .hl:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+    box-shadow: 0 18px 36px -24px rgb(0 0 0 / 0.7);
+  }
+  .hl:hover::after {
+    opacity: 1;
+  }
+  :global(.js) .job:global(.is-in) .hl {
+    animation: hl-in 0.7s var(--ease) backwards;
+    animation-delay: calc(0.15s + var(--n) * 0.09s);
+  }
+  @keyframes hl-in {
+    from { opacity: 0; transform: translateY(14px); }
+  }
+
+  .viz {
+    position: relative;
+    height: 150px;
+    margin: 0;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-sunk);
+  }
+  .viz canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .hl-body {
+    padding: 1rem 1.2rem 1.25rem;
+  }
+  .hl-head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
   }
   .idx {
-    grid-row: span 2;
     color: var(--accent);
     font-size: 0.74rem;
-    padding-top: 0.2rem;
   }
-  .highlights h4 {
+  .hl h4 {
+    flex: 1;
     font-weight: 600;
     font-size: 1rem;
   }
-  .highlights p {
-    margin-top: 0.35rem;
-    color: var(--text-2);
-    font-size: 0.94rem;
+  .kind {
+    padding: 0.1rem 0.5rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    font-size: 0.6rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--text-3);
   }
+  .hl p {
+    margin-top: 0.45rem;
+    color: var(--text-2);
+    font-size: 0.93rem;
+  }
+
+  /* ---- stack tags highlight the work that used them ---- */
   .job-stack {
     margin-top: 1.6rem;
+  }
+  .job-stack .tag {
+    cursor: default;
+    transition: color 0.2s, border-color 0.2s, background-color 0.2s, transform 0.25s var(--ease);
+  }
+  .job-stack .tag:hover,
+  .job-stack .tag:focus-visible {
+    color: var(--accent);
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+    background: var(--accent-soft);
+    transform: translateY(-2px);
+  }
+  .stack-hint {
+    margin-top: 0.5rem;
+    font-size: 0.68rem;
+    color: var(--text-3);
+  }
+  .highlights:global(.is-filter) .hl:not(:global(.is-hit)) {
+    opacity: 0.35;
+  }
+  .highlights:global(.is-filter) .hl:global(.is-hit) {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent), 0 0 28px -8px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .modal {
+      animation: none;
+    }
+    :global(.js) .job:global(.is-in) .hl {
+      animation: none;
+    }
+    .hl:hover {
+      transform: none;
+    }
   }
 
   @media (max-width: 760px) {
     .highlights {
       grid-template-columns: 1fr;
     }
-    .highlights li,
-    .highlights li:nth-child(even) {
-      padding: 1.25rem 0;
-      border-left: 0;
+    .job-meta {
+      justify-items: start;
     }
   }
 </style>
+
+<script>
+  import { initExperience } from '../scripts/experience';
+  initExperience();
+</script>
