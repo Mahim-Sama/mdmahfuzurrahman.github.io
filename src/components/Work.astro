@@ -100,7 +100,7 @@ const sensors = ['RGB', 'Thermal', 'LiDAR'];
     <ul class="projects" data-projects>
       {
         projects.map((p) => (
-          <li class="project card" data-kind={p.kind} data-reveal>
+          <li class:list={['project card', `k-${p.kind}`]} data-kind={p.kind} data-reveal>
             <p class="project-kind mono">{p.kind === 'research' ? 'Research code' : p.kind === 'tool' ? 'Tool' : 'Learning'}</p>
             <h4>{p.title}</h4>
             <p class="project-blurb">{p.blurb}</p>
@@ -347,15 +347,71 @@ const sensors = ['RGB', 'Thermal', 'LiDAR'];
     gap: 1rem;
   }
   .project {
+    --k: var(--accent);
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 0.7rem;
     padding: 1.4rem;
-    transition: border-color 0.25s, transform 0.25s var(--ease);
+    overflow: hidden;
+    border-color: color-mix(in srgb, var(--k) 22%, var(--line));
+    background:
+      radial-gradient(120% 70% at 0% 0%, color-mix(in srgb, var(--k) 13%, transparent), transparent 60%),
+      radial-gradient(80% 60% at 100% 100%, color-mix(in srgb, var(--k) 6%, transparent), transparent 70%),
+      var(--bg-elev);
+    transition: border-color 0.25s, transform 0.25s var(--ease), box-shadow 0.25s;
+  }
+  .project.k-tool {
+    --k: var(--fig-4);
+  }
+  .project.k-learning {
+    --k: var(--fig-3);
+  }
+  /* glowing top edge in the category colour */
+  .project::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 2px;
+    background: linear-gradient(90deg, var(--k), color-mix(in srgb, var(--k) 20%, transparent));
+    box-shadow: 0 0 14px var(--k);
+    opacity: 0.85;
   }
   .project:hover {
-    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--k) 60%, transparent);
+    transform: translateY(-3px);
+    box-shadow: var(--shadow), 0 14px 40px -18px color-mix(in srgb, var(--k) 55%, transparent);
+  }
+  .project .project-kind {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--k);
+  }
+  .project .project-kind::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--k);
+    box-shadow: 0 0 8px var(--k);
+  }
+  .project:hover h4 {
+    color: var(--k);
+  }
+  .project h4 {
+    transition: color 0.2s;
+  }
+  .project .tag {
+    background: color-mix(in srgb, var(--k) 10%, var(--bg-elev));
+    border-color: color-mix(in srgb, var(--k) 28%, transparent);
+    color: color-mix(in srgb, var(--k) 45%, var(--text));
+  }
+  .project .project-links {
+    border-top-color: color-mix(in srgb, var(--k) 20%, var(--line));
+  }
+  .project .link-arrow:hover {
+    color: var(--k);
   }
   .project[hidden] {
     display: none;

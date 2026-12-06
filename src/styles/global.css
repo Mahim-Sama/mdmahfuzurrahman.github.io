@@ -43,6 +43,52 @@
   --fig-mute: #6b7791;
   --fig-bg: #020306;
 }
+
+/* Light theme: warm paper, deep emerald ink, softer heat. Dark stays the default. */
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f7f1e6;
+  --bg-elev: #fffaf1;
+  --bg-sunk: #efe6d6;
+  --line: rgb(110 75 35 / 0.12);
+  --line-strong: rgb(110 75 35 / 0.24);
+  --text: #2b2219;
+  --text-2: #5a4a3a;
+  --text-3: #7f6c58;
+  --accent: #0b7a55; /* deep emerald, readable on cream */
+  --accent-ink: #fffaf1;
+  --accent-soft: rgb(11 122 85 / 0.1);
+  --crimson: #c4285a;
+  --ember: #c9601d;
+  --grid: rgb(110 75 35 / 0.045);
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.7) inset, 0 18px 36px -24px rgb(90 55 20 / 0.28);
+  --fig-2: #c4285a;
+  --fig-3: #7048c8;
+  --fig-4: #1679a8;
+  --fig-bad: #c83a32;
+  --fig-ink: #2b2219;
+  --fig-mute: #8a7763;
+  --fig-bg: #f3ebdd;
+}
+[data-theme='light'] body {
+  background-image:
+    radial-gradient(14% 12% at 50% 0%, rgb(232 140 60 / 0.16), transparent 75%),
+    radial-gradient(32% 22% at 50% 0%, rgb(230 120 110 / 0.08), transparent 75%),
+    radial-gradient(75% 52% at 50% -6%, rgb(11 122 85 / 0.07), transparent 72%),
+    radial-gradient(130% 100% at 50% 40%, transparent 60%, rgb(150 105 55 / 0.08) 100%),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+}
+[data-theme='light'] .h-display em {
+  text-shadow: none;
+}
+[data-theme='light'] .btn-primary {
+  box-shadow: 0 6px 18px -8px rgb(11 122 85 / 0.55);
+}
+[data-theme='light'] ::selection {
+  background: var(--accent);
+  color: #fff;
+}
 /* ------------------------------------------------------------------ */
 /* Base                                                                */
 /* ------------------------------------------------------------------ */

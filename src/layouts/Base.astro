@@ -18,7 +18,7 @@ const ogImage = new URL(url('favicon/Logo.png'), Astro.site);
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -56,8 +56,18 @@ const ogImage = new URL(url('favicon/Logo.png'), Astro.site);
       ],
     })} />
 
+    <!-- Dark is the default; apply a saved light choice before first paint to avoid a flash. -->
     <script is:inline>
-      document.documentElement.classList.add('js');
+      (() => {
+        const root = document.documentElement;
+        root.classList.add('js');
+        let theme = 'dark';
+        try {
+          if (localStorage.getItem('theme') === 'light') theme = 'light';
+        } catch (_) {}
+        root.dataset.theme = theme;
+        if (theme === 'light') document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#f7f1e6');
+      })();
     </script>
   </head>
   <body>

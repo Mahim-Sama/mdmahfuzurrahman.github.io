@@ -1,6 +1,5 @@
 /**
  * Motion for the About section:
- *  - "papers" decodes out of noise (and again on hover)
  *  - TOEFL score counts up
  *  - cursor spotlight on the facts card and skill cells
  *  - hovering a research interest lights up its neighbours in "embedding space"
@@ -9,22 +8,7 @@
  * are triggered by the `is-in` class added by the shared reveal observer.
  */
 
-const GLYPHS = '01{}[]<>/\\#=+*';
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-function scramble(el: HTMLElement, final: string, ms = 900) {
-  const start = performance.now();
-  const frame = (now: number) => {
-    const u = Math.min(1, (now - start) / ms);
-    const settled = Math.floor(u * final.length * 1.15);
-    el.textContent = [...final]
-      .map((ch, i) => (i < settled ? ch : GLYPHS[Math.floor(Math.random() * GLYPHS.length)]))
-      .join('');
-    if (u < 1) requestAnimationFrame(frame);
-    else el.textContent = final;
-  };
-  requestAnimationFrame(frame);
-}
 
 function countUp(el: HTMLElement, to: number, ms = 1300) {
   const start = performance.now() + 250;
@@ -42,16 +26,6 @@ export function initAbout() {
   if (!root) return;
   const motion = !reduced();
 
-  // ---- decode heading ----
-  const dec = root.querySelector<HTMLElement>('[data-scramble]');
-  if (dec) {
-    const word = dec.dataset.scramble!;
-    if (motion) {
-      dec.textContent = [...word].map(() => GLYPHS[Math.floor(Math.random() * GLYPHS.length)]).join('');
-      dec.parentElement?.addEventListener('pointerenter', () => scramble(dec, word, 600));
-    }
-  }
-
   // ---- count-up (once, when the card scrolls into view) ----
   const nums = [...root.querySelectorAll<HTMLElement>('[data-num]')];
 
@@ -62,13 +36,12 @@ export function initAbout() {
         if (!e.isIntersecting) continue;
         io.unobserve(e.target);
         if (!motion) continue;
-        if (e.target.classList.contains('section-head') && dec) setTimeout(() => scramble(dec, dec.dataset.scramble!), 250);
         if (e.target.classList.contains('facts')) nums.forEach((n) => countUp(n, Number(n.dataset.num)));
       }
     },
     { threshold: 0.35 },
   );
-  root.querySelectorAll('.section-head, .facts').forEach((el) => io.observe(el));
+  root.querySelectorAll('.facts').forEach((el) => io.observe(el));
 
   // ---- cursor spotlight ----
   root.querySelectorAll<HTMLElement>('.facts, .skill').forEach((el) => {

@@ -105,6 +105,7 @@ const position = (p: Publication) => {
       </div>
     </div>
 
+    <div class="pubs-scroll" data-pubs-scroll tabindex="0" aria-label="Earlier papers, scrollable list">
     <ol class="pubs" data-pubs>
       {
         earlier.map((p) => (
@@ -143,6 +144,8 @@ const position = (p: Publication) => {
         ))
       }
     </ol>
+    </div>
+    <p class="scroll-hint mono" data-scroll-hint aria-hidden="true">Scroll for more papers ↓</p>
   </div>
 </section>
 
@@ -288,6 +291,44 @@ const position = (p: Publication) => {
   .list-title {
     font-family: var(--font-serif);
     font-size: 1.9rem;
+  }
+  /* the paper list scrolls inside its own box so the page stays short */
+  .pubs-scroll {
+    --fade-top: 0px;
+    --fade-bottom: 48px;
+    max-height: min(46rem, 78vh);
+    overflow-y: auto;
+    padding-right: 0.75rem;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--accent) 45%, transparent) transparent;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent 100%);
+  }
+  .pubs-scroll.at-top-not {
+    --fade-top: 32px;
+  }
+  .pubs-scroll.at-end {
+    --fade-bottom: 0px;
+  }
+  .pubs-scroll::-webkit-scrollbar {
+    width: 6px;
+  }
+  .pubs-scroll::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  .pubs-scroll:focus-visible {
+    outline-offset: 6px;
+  }
+  .scroll-hint {
+    margin-top: 0.8rem;
+    font-size: 0.72rem;
+    color: var(--text-3);
+    text-align: center;
+    transition: opacity 0.3s;
+  }
+  .scroll-hint.is-hidden {
+    opacity: 0;
   }
   .pubs {
     margin: 0;
@@ -455,6 +496,22 @@ const position = (p: Publication) => {
         li.hidden = f !== 'All' && li.dataset.status !== f;
         if (!li.hidden) li.classList.add('is-in');
       });
+      if (box) box.scrollTop = 0;
+      updateFade();
     }),
   );
+
+  // Fade the edges of the scroll box and hide the hint once there is nothing more to see.
+  const box = document.querySelector<HTMLElement>('[data-pubs-scroll]');
+  const hint = document.querySelector<HTMLElement>('[data-scroll-hint]');
+  function updateFade() {
+    if (!box) return;
+    const end = box.scrollTop + box.clientHeight >= box.scrollHeight - 4;
+    box.classList.toggle('at-top-not', box.scrollTop > 4);
+    box.classList.toggle('at-end', end);
+    hint?.classList.toggle('is-hidden', end);
+  }
+  box?.addEventListener('scroll', updateFade, { passive: true });
+  window.addEventListener('resize', updateFade);
+  updateFade();
 </script>
