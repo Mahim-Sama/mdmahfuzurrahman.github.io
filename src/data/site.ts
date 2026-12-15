@@ -78,7 +78,7 @@ export const scholar = {
 
 export const experience = [
   {
-    role: 'Junior Software Engineer, ML Team',
+    role: 'Machine Learning Engineer',
     org: 'Silicon Orchard Ltd.',
     orgHref: 'https://www.siliconorchard.com/',
     period: 'Mar 2024 — Present',
