@@ -34,7 +34,7 @@ const since = (period: string) => {
 <section class="section" id="experience">
   <div class="wrap">
     <div class="section-head" data-reveal>
-      <p class="eyebrow"><b>04</b> Experience</p>
+      <p class="eyebrow"><b>05</b> Experience</p>
       <h2 class="h-display">Shipping <em class="modal">multimodal</em> ML in industry.</h2>
     </div>
 
@@ -74,6 +74,11 @@ const since = (period: string) => {
                       {v && <span class="kind mono">{v.kind}</span>}
                     </div>
                     <p><Rich text={h.text} /></p>
+                    {'link' in h && h.link && (
+                      <a class="hl-link link-arrow" href={h.link.href}>
+                        {h.link.label} <Icon name="up" />
+                      </a>
+                    )}
                   </div>
                 </li>
               );
@@ -306,6 +311,11 @@ const since = (period: string) => {
     .job-meta {
       justify-items: start;
     }
+  }
+  .hl-link {
+    display: inline-flex;
+    margin-top: 0.5rem;
+    font-size: 0.85rem;
   }
 </style>
 

@@ -23,12 +23,37 @@ export const profile = {
   now: 'World models for autonomous driving',
   /** Words typed one after another in the hero's "> focus:" line. */
   typed: ['world_models', 'autonomous_driving', 'computer_vision', 'vision_robotics', 'cyber_defense', 'vision_language'],
-  /** The three orbits around the hero introduction: each category and its items. */
+  /**
+   * The three rows under the hero introduction (the "constellation").
+   * Each item names a real contribution, with a short proof line and a link to it.
+   * `note` may contain {downloads}, replaced at build time with the Hugging Face count.
+   * Items without `href` are shown as plain text (used for "Next", where there is no work to link yet).
+   */
   focus: [
-    { k: 'Research', items: ['World models', 'Vision-language', 'Multimodal datasets'] },
-    { k: 'Build', items: ['Released models', 'Benchmarks', 'Open-source tools'] },
-    { k: 'Interests', items: ['Cybersecurity & cyber defense', 'Vision robotics'] },
-  ],
+    {
+      k: 'Research',
+      items: [
+        { name: 'TriCosmos', note: 'driving world model · −2.1 m LiDAR error', href: '#c-tricosmos' },
+        { name: 'WALDO', note: 'one-shot object detection', href: '#c-waldo' },
+        { name: 'VLCE', note: 'first author · ALVR 2026', href: '#c-vlce' },
+      ],
+    },
+    {
+      k: 'Built',
+      items: [
+        { name: 'TriCosmos-2.5', note: '{downloads} downloads · 30 days', href: 'https://huggingface.co/SORALab/TriCosmos-2.5-predict' },
+        { name: 'BanglaCalamityMMD', note: '7,903 text–image pairs · IJDRR', href: '#c-calamity' },
+        { name: 'PCMDE', note: 'open-source benchmark', href: '#c-pcmde' },
+      ],
+    },
+    {
+      k: 'Next',
+      items: [
+        { name: 'Cyber defense', note: 'AI security · adversarial ML' },
+        { name: 'Vision robotics', note: 'perception that holds up' },
+      ],
+    },
+  ] as { k: string; items: { name: string; note: string; href?: string }[] }[],
   /** Compact intro shown first in About. The full paragraphs below open from its "Read more" button. */
   aboutShort:
     "I am a **machine learning engineer and researcher** specializing in **computer vision**. I am also interested in **cyber defense**, **AI security** and **vision robotics**. I have worked with cutting-edge tools for machine learning and am eager to explore new topics where I can contribute innovative ideas. I am always looking for opportunities to grow, as I believe learning never ends. I hold the conviction that knowledge is invaluable, and challenges only serve to strengthen us. My goal is to expand my knowledge further and use it to make a positive impact on the world. I am actively looking for **PhD or Master’s opportunities** in my areas of interest.",
@@ -81,6 +106,112 @@ export const scholar = {
 };
 
 /* ------------------------------------------------------------------ */
+/* Contributions                                                       */
+/* ------------------------------------------------------------------ */
+
+export type Contribution = {
+  /** Anchor id; the hero rows link here. */
+  id: string;
+  name: string;
+  /** What kind of contribution this is: a model, a dataset, a metric… */
+  kind: string;
+  /** Start of the paper's title in `publications`; venue and year are read from it. */
+  paper?: string;
+  /** Animated figure (drawn in src/scripts/figures.ts) and its caption. */
+  figure: { kind: FigureKind; caption: string };
+  /** One or two sentences on what it does. Lead with the result. **double stars** highlight. */
+  claim: string;
+  /** Headline numbers. `v` may contain {downloads}, replaced at build time. */
+  metrics?: { v: string; k: string }[];
+  links: { label: string; href: string }[];
+  /** Shown as the wide card at the top. */
+  wide?: boolean;
+};
+
+export const contributions: Contribution[] = [
+  {
+    id: 'c-tricosmos',
+    name: 'TriCosmos',
+    kind: 'Driving world model',
+    paper: 'Beyond the Camera',
+    wide: true,
+    figure: { kind: 'tricosmos', caption: 'Five observed frames, then a 20-frame forecast for all three sensors, through rain, fog, snow and night.' },
+    claim:
+      'To our knowledge, the **first world model to forecast RGB, thermal and LiDAR together**: it watches 0.5 s of driving and predicts the next 2 s for all three sensors, **in fog, rain, snow and at night**.',
+    metrics: [
+      { v: '−2.1 m', k: '2-second LiDAR error, from showing all three sensors as one video' },
+      { v: '{downloads}', k: 'Hugging Face downloads, last 30 days' },
+      { v: '5 → 20', k: 'frames observed → frames forecast' },
+    ],
+    links: [
+      { label: 'Paper', href: 'https://arxiv.org/abs/2611.22669' },
+      { label: 'Model (lab)', href: 'https://huggingface.co/SORALab/TriCosmos-2.5-predict' },
+      { label: 'Model (mine)', href: 'https://huggingface.co/Miham-Sama/TriCosmos-2.5-predict' },
+      { label: 'Kaggle', href: 'https://www.kaggle.com/models/mahfuzurmahimrahman/tricosmos-2.5-predict' },
+    ],
+  },
+  {
+    id: 'c-waldo',
+    name: 'WALDO',
+    kind: 'One-shot detection',
+    paper: 'WALDO',
+    figure: { kind: 'waldo', caption: 'One photo from another angle; WALDO finds that exact item among look-alikes, or its presence score reports it absent.' },
+    claim:
+      'Show it **one photo of an object** and it finds that exact instance in a cluttered scene, or says it isn’t there, with **no per-object training**. A small head reads frozen DINOv3 and V-JEPA 2.1 world-model features.',
+    metrics: [
+      { v: '47.9%', k: 'first-guess hits on unseen objects (S@1), vs ≤ 0.6% for OWLv2, Qwen2.5-VL-7B and template matching' },
+      { v: '3.3M', k: 'trainable parameters; the backbones stay frozen' },
+    ],
+    links: [{ label: 'Paper', href: 'https://arxiv.org/abs/2608.28216' }],
+  },
+  {
+    id: 'c-calamity',
+    name: 'BanglaCalamityMMD',
+    kind: 'Benchmark dataset',
+    paper: 'BanglaCalamityMMD',
+    figure: { kind: 'calamity', caption: 'Posts stream in and are sorted into disaster categories.' },
+    claim: 'A **text-and-image dataset** for identifying disasters in Bangla news and social-media posts, a **low-resource language**, as they are reported.',
+    metrics: [
+      { v: '7,903', k: 'annotated text–image pairs' },
+      { v: '8', k: 'categories' },
+    ],
+    links: [
+      { label: 'Paper', href: 'https://doi.org/10.1016/j.ijdrr.2025.105800' },
+      { label: 'Dataset', href: 'https://data.mendeley.com/datasets/7dggbjn5sd/1' },
+    ],
+  },
+  {
+    id: 'c-pcmde',
+    name: 'PCMDE',
+    kind: 'Evaluation metric',
+    paper: 'Physical Context Based',
+    figure: { kind: 'pcmde', caption: 'Detect parts, check physical rules, score. An engine above the fuselage fails.' },
+    claim:
+      'Scores whether a synthetic image is **physically plausible**, catching the structural errors that **CLIPScore and VQA scores miss**. Detectors and VLMs find the parts; an LLM checks them against physics rules.',
+    links: [
+      { label: 'Paper', href: 'https://arxiv.org/abs/2511.15204' },
+      { label: 'Code', href: 'https://github.com/Mahim-Sama/PCMDE' },
+    ],
+  },
+  {
+    id: 'c-vlce',
+    name: 'VLCE',
+    kind: 'Disaster captioning',
+    paper: 'VLCE',
+    figure: { kind: 'vlce', caption: 'YOLO detections, a generic VLM caption, knowledge-graph terms, then a damage-aware caption.' },
+    claim: 'Feeds **ConceptNet and WordNet** knowledge into captions of satellite and UAV disaster imagery, so they describe damage, not just objects.',
+    metrics: [
+      { v: '95.33%', k: 'of image pairs where its captions beat QwenVL (InfoMetIC, RescueNet)' },
+      { v: '1,566', k: 'disaster terms added from ConceptNet and WordNet' },
+    ],
+    links: [
+      { label: 'Paper', href: 'https://arxiv.org/abs/2509.21609' },
+      { label: 'Workshop', href: 'https://alvr-workshop.github.io/' },
+    ],
+  },
+];
+
+/* ------------------------------------------------------------------ */
 /* Experience                                                          */
 /* ------------------------------------------------------------------ */
 
@@ -93,7 +224,9 @@ export const experience = [
     highlights: [
       {
         title: 'TriCosmos world model',
-        text: 'Proposed TriCosmos, a **tri-modal driving world model** on NVIDIA Cosmos-Predict2.5-2B, and built its core codebase and evaluation pipeline for **joint RGB, thermal and LiDAR forecasting**, with **LoRA post-training** on DSERT-RoLL. Paper: “Beyond the Camera”.',
+        text: 'Proposed a **tri-modal driving world model** and built its codebase, evaluation pipeline and **LoRA post-training** on Cosmos-Predict2.5-2B.',
+        /** Optional: link to the matching contribution card instead of repeating its details here. */
+        link: { label: 'See the TriCosmos card', href: '#c-tricosmos' },
       },
       {
         title: 'Agentic one-shot retrieval',
@@ -272,6 +405,8 @@ export type Publication = {
   links: { label: string; href: string }[];
   /** Google Scholar "Cited by" count, if you want it shown. */
   citations?: number;
+  /** If the paper marks the first N authors as equal contribution, set N here. */
+  equal?: number;
   /** Featured papers are shown large at the top of the Research section. */
   featured?: boolean;
   /** Anchor id, so other parts of the page can link to this paper. */
@@ -307,13 +442,14 @@ export const publications: Publication[] = [
     featured: true,
     title: 'WALDO: One-Shot Exemplar-Conditioned Object Detection in Cluttered Scenes with World-Model Features',
     authors: ['Kishor Datta Gupta', 'Ahmed Rafi Hasan', ME, 'Faysal Mehrab Chowdhury', 'Mohd Ariful Haque'],
+    equal: 3,
     venue: 'arXiv preprint',
     year: 2026,
     status: 'Preprint',
     topic: 'Vision',
     summary:
-      'From one photo of an object, find that exact instance in a cluttered scene, or say it isn’t there, with no per-object training. A small head on frozen features compares DINOv3 with the V-JEPA 2.1 video world model; joining the two improves localisation.',
-    figure: { kind: 'waldo', caption: 'In an aerial car park and aircraft apron, a category detector boxes every car or aircraft; WALDO finds the one in the photo, or reports that it is absent.' },
+      'From one photo of an object, find that exact instance in a cluttered scene, or say it isn’t there, with no per-object training. A small head on frozen features compares DINOv3 with the V-JEPA 2.1 video world model; joining the two gives a modest gain in localisation.',
+    figure: { kind: 'waldo', caption: 'Given one photo of an object taken from another angle, WALDO matches it against every patch of a cluttered shelf, boxes that exact item among look-alikes, and a separate presence score says whether it is there at all.' },
     links: [{ label: 'arXiv', href: 'https://arxiv.org/abs/2608.28216' }],
   },
   {
@@ -325,7 +461,7 @@ export const publications: Publication[] = [
     topic: 'Multimodal',
     summary:
       'Given a meme and its context, find the sentences that explain its meaning and humour. 2,917 annotated Bengali memes; the proposed BengaliMemeEvidenceNet reaches an F1 of 0.74.',
-    figure: { kind: 'meme', caption: 'Each context sentence gets a relevance score; the strongest become evidence.' },
+    figure: { kind: 'meme', caption: 'Each context sentence is rated not relevant (0), partially relevant (1) or relevant (2); relevant sentences become evidence.' },
     links: [{ label: 'arXiv', href: 'https://arxiv.org/abs/2607.03981' }],
   },
   {
@@ -337,15 +473,16 @@ export const publications: Publication[] = [
     topic: 'Other',
     summary:
       'A user-friendly, programmable two-stage kinetic model of composting (28 days of initial decomposition, then further degradation) that makes composting efficiency easier to analyse.',
-    figure: { kind: 'compost', caption: 'Air flows up through six layers; temperature peaks and volatile solids fall across two 28-day stages.' },
+    figure: { kind: 'compost', caption: 'Air flows up through six layers. Stage 1 (28 days) runs hot and removes about 10% of volatile solids; after re-wetting, stage 2 stays cool and removes about 2% more.' },
     links: [
       { label: 'arXiv', href: 'https://arxiv.org/abs/2606.24556' },
       { label: 'Code', href: 'https://github.com/Mahim-Sama/kmswc' },
     ],
   },
   {
-    title: 'Physics-Based Benchmarking Metrics for Multimodal Synthetic Images',
+    title: 'Physical Context Based Benchmarking Metrics for Multimodal Synthetic Images',
     authors: ['Kishor Datta Gupta', 'Marufa Kamal', ME, 'Fahad Rahman', 'Mohd Ariful Haque', 'Sunzida Siddique'],
+    equal: 2,
     venue: 'arXiv preprint',
     year: 2025,
     status: 'Preprint',
@@ -366,7 +503,7 @@ export const publications: Publication[] = [
     status: 'Journal',
     topic: 'Multimodal',
     summary:
-      'A text-and-image benchmark of 7,903 Bangla social-media posts in eight categories (floods, earthquakes, landslides, non-disaster and more) for spotting disasters as people report them.',
+      'A text-and-image benchmark of 7,903 Bangla posts from news portals and social media in eight categories (floods, earthquakes, landslides, non-disaster and more) for identifying disasters as they are reported.',
     figure: { kind: 'calamity', caption: 'Posts stream in and are sorted into disaster categories.' },
     links: [
       { label: 'DOI', href: 'https://doi.org/10.1016/j.ijdrr.2025.105800' },
@@ -374,10 +511,10 @@ export const publications: Publication[] = [
     ],
   },
   {
-    title: 'VLCE: A Knowledge-Enhanced Framework for Image Description in Disaster Assessment',
-    authors: [ME, 'Kishor Datta Gupta', 'Marufa Kamal', 'Fahad Rahman', 'Sunzida Siddique', 'Ahmed Rafi Hasan', 'Mohd Ariful Haque', 'Roy George'],
+    title: 'VLCE: An External Knowledge Framework for Contextual Image Captioning in Disaster Assessment',
+    authors: [ME, 'Marufa Kamal', 'Fahad Rahman', 'Sunzida Siddique', 'Ahmed Rafi Hasan', 'Mohd Ariful Haque', 'Kishor Datta Gupta', 'Roy George'],
     venue: '4th Workshop on Advances in Language and Vision Research (ALVR)',
-    year: 2025,
+    year: 2026,
     status: 'Workshop',
     topic: 'Multimodal',
     summary:
@@ -392,7 +529,7 @@ export const publications: Publication[] = [
     title: 'Beyond Visual Similarity: Rule-Guided Multimodal Clustering with Explicit Domain Rules',
     authors: ['Kishor Datta Gupta', 'Mohd Ariful Haque', 'Marufa Kamal', 'Ahmed Rafi Hasan', ME, 'Roy George'],
     venue: '4th Workshop on Advances in Language and Vision Research (ALVR)',
-    year: 2025,
+    year: 2026,
     status: 'Workshop',
     topic: 'Multimodal',
     summary:
@@ -405,7 +542,7 @@ export const publications: Publication[] = [
   },
   {
     title: 'Physical Fuzzy Rule Based Unsupervised News Article Clustering',
-    authors: ['Marufa Kamal', 'Kishor Datta Gupta', 'Masrura Tasnim', 'Mohd Ariful Haque', ME, 'Roy George'],
+    authors: ['Marufa Kamal', 'Kishor Datta Gupta', 'Masrura Tasnim', ME, 'Mohd Ariful Haque', 'Roy George'],
     venue: 'IEEE COMPSAC 2025',
     year: 2025,
     status: 'Conference',
@@ -421,7 +558,7 @@ export const publications: Publication[] = [
   {
     title: 'SoK: Exploring Hallucinations and Security Risks in AI-Assisted Software Development with Insights for LLM Deployment',
     authors: ['Mohd Ariful Haque', 'Sunzida Siddique', ME, 'Ahmed Rafi Hasan', 'Laxmi Rani Das', 'Marufa Kamal', 'Tasnim Masura', 'Kishor Datta Gupta'],
-    venue: 'IEEE IDSTA',
+    venue: 'Sixth International Conference on Intelligent Data Science Technologies and Applications (IDSTA 2025)',
     year: 2025,
     status: 'Conference',
     topic: 'Security',
@@ -432,7 +569,7 @@ export const publications: Publication[] = [
     citations: 31,
   },
   {
-    title: 'UAV (Unmanned Aerial Vehicles): Diverse Applications of UAV Datasets in Segmentation, Classification, Detection, and Tracking',
+    title: 'UAV (Unmanned Aerial Vehicle): Diverse Applications of UAV Datasets in Segmentation, Classification, Detection, and Tracking',
     authors: [ME, 'Sunzida Siddique', 'Marufa Kamal', 'Rakib Hossain Rifat', 'Kishor Datta Gupta'],
     venue: 'Algorithms (MDPI) 17(12), 594',
     year: 2024,
@@ -450,7 +587,7 @@ export const publications: Publication[] = [
   {
     title: 'Uddessho: An Extensive Benchmark Dataset for Multimodal Author Intent Classification in Low-Resource Bangla Language',
     authors: ['Fatema Tuj Johora Faria', 'Mukaffi Bin Moin', ME, 'Md. Morshed Alam Shanto', 'Asif Iftekher Fahim', 'Md. Moinul Hoque'],
-    venue: 'ICITA 2024',
+    venue: 'International Conference on Information Technology and Applications (ICITA 2024), Sydney',
     year: 2024,
     status: 'Conference',
     topic: 'Multimodal',
@@ -541,3 +678,14 @@ export const activities = [
 /** Google Apps Script endpoint that appends form submissions to a Google Sheet. */
 export const contactEndpoint =
   'https://script.google.com/macros/s/AKfycby7_6g6qtsROuqIBTKIXAX57jHYbTeHnD_FBYP4Ytg1uvkXX2zBuSI4g8Dm8C-lNN0P/exec';
+
+/** 'First author', 'Joint first author', or undefined when you are neither. */
+export const leadAuthorship = (p: Publication) => {
+  const i = p.authors.indexOf(ME);
+  if (i === 0 && !(p.equal && p.equal > 1)) return 'First author';
+  if (i >= 0 && p.equal && i < p.equal) return 'Joint first author';
+  return undefined;
+};
+
+/** The contribution card for a paper, if there is one (matched by the card's `paper` title prefix). */
+export const contributionFor = (p: Publication) => contributions.find((c) => c.paper && p.title.startsWith(c.paper));

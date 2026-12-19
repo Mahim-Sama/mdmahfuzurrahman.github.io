@@ -1,25 +1,27 @@
 ---
 import Icon from './Icon.astro';
-import { publications, ME, socials, scholar, profile } from '../data/site';
+import { publications, ME, socials, scholar, profile, contributionFor, leadAuthorship } from '../data/site';
 import type { Publication } from '../data/site';
 
-const featured = publications.filter((p) => p.featured);
-const earlier = publications.filter((p) => !p.featured);
+// `featured` marks your most recent work. It is highlighted in the strip at the top,
+// and every paper (recent or not) stays in the full list below.
+const recent = publications.filter((p) => p.featured);
+const all = publications;
 
 const types = ['All', 'Journal', 'Conference', 'Workshop', 'Preprint'] as const;
-const count = (t: string) => (t === 'All' ? earlier.length : earlier.filter((p) => p.status === t).length);
+const count = (t: string) => (t === 'All' ? all.length : all.filter((p) => p.status === t).length);
 const scholarLink = socials.find((s) => s.key === 'scholar')!;
 const rg = socials.find((s) => s.key === 'researchgate')!;
 const position = (p: Publication) => {
   const i = p.authors.indexOf(ME);
-  return i === 0 ? 'First author' : `Author ${i + 1} of ${p.authors.length}`;
+  return leadAuthorship(p) ?? `Author ${i + 1} of ${p.authors.length}`;
 };
 ---
 
 <section class="section" id="research">
   <div class="wrap">
     <div class="section-head" data-reveal>
-      <p class="eyebrow"><b>02</b> Research</p>
+      <p class="eyebrow"><b>03</b> Research</p>
       <h2 class="h-display">From a <em>question</em> to a working model.</h2>
       <p class="lede">
         I'm currently working on world models for autonomous driving. Earlier papers cover knowledge-enhanced captioning for
@@ -44,54 +46,31 @@ const position = (p: Publication) => {
       <span class="live" aria-hidden="true"></span>
       <h3 class="mono">Current focus · {profile.now}</h3>
     </div>
-    <div class="focus">
+    <ul class="focus">
       {
-        featured.map((p) => (
-          <article class="focus-card card" id={p.id} data-reveal>
-            <figure class="focus-fig">
-              <canvas data-figure={p.figure.kind} role="img" aria-label={`Animated sketch: ${p.figure.caption}`} />
-              <figcaption>{p.figure.caption}</figcaption>
-            </figure>
-            <div class="focus-body">
-              <p class="focus-meta mono">
-                {p.year} · {p.status} · {position(p)}
-              </p>
-              <h4 class="focus-title">{p.title}</h4>
-              <p class="pub-summary">{p.summary}</p>
-              <p class="pub-authors">
-                {p.authors.map((a, i) => (
-                  <>
-                    {a === ME ? <strong>{a}</strong> : a}
-                    {i < p.authors.length - 1 ? ', ' : ''}
-                  </>
-                ))}
-              </p>
-              <div class="pub-links">
-                {p.links.map((l) => (
-                  <a class="btn btn-sm btn-primary" href={l.href} target="_blank" rel="noopener">
-                    Read on {l.label} <Icon name="arrow" size={14} />
-                  </a>
-                ))}
-              </div>
-              {p.built && (
-                <p class="built">
-                  <span class="mono">Built from this</span>
-                  {p.built.map((b) => (
-                    <a class="link-arrow" href={b.href} target="_blank" rel="noopener">
-                      {b.label} <Icon name="arrow" />
-                    </a>
-                  ))}
-                </p>
-              )}
-            </div>
-          </article>
-        ))
+        recent.map((p) => {
+          const c = contributionFor(p);
+          return (
+            <li class="focus-item" data-reveal>
+              <a href={`#${c?.id ?? p.id}`}>
+                <span class="focus-meta mono">
+                  {p.status} · {p.year} · {position(p)}
+                </span>
+                <span class="focus-title">{p.title.split(':')[0]}</span>
+                <span class="focus-sub">{p.title.split(':').slice(1).join(':').trim()}</span>
+                <span class="focus-go mono">
+                  {c ? 'See the contribution' : 'See the paper'} <Icon name="arrow" size={13} />
+                </span>
+              </a>
+            </li>
+          );
+        })
       }
-    </div>
+    </ul>
 
-    <!-- Earlier papers -->
+    <!-- All papers -->
     <div class="list-head" data-reveal>
-      <h3 class="list-title">Earlier papers</h3>
+      <h3 class="list-title">All papers</h3>
       <div class="chips" role="group" aria-label="Filter by type">
         {
           types.map((t, i) =>
@@ -105,15 +84,16 @@ const position = (p: Publication) => {
       </div>
     </div>
 
-    <div class="pubs-scroll" data-pubs-scroll tabindex="0" aria-label="Earlier papers, scrollable list">
+    <div class="pubs-scroll" data-pubs-scroll tabindex="0" aria-label="All papers, scrollable list">
     <ol class="pubs" data-pubs>
       {
-        earlier.map((p) => (
-          <li class="pub" data-status={p.status} data-reveal>
+        all.map((p) => (
+          <li class="pub" id={p.id} data-status={p.status} data-reveal>
             <div class="pub-meta">
               <span class="pub-year">{p.year ?? '—'}</span>
               <span class:list={['badge', p.status.toLowerCase()]}>{p.status}</span>
-              {p.authors[0] === ME && <span class="badge first">First author</span>}
+              {leadAuthorship(p) && <span class="badge first">{leadAuthorship(p)}</span>}
+              {p.featured && <span class="badge recent">Recent</span>}
               {p.citations && <span class="cites mono">{p.citations} citations</span>}
             </div>
             <div class="pub-body">
@@ -134,6 +114,11 @@ const position = (p: Publication) => {
                     {l.label} <Icon name="arrow" />
                   </a>
                 ))}
+                {contributionFor(p) && (
+                  <a class="link-arrow to-card" href={`#${contributionFor(p)!.id}`}>
+                    Contribution card <Icon name="up" />
+                  </a>
+                )}
               </div>
             </div>
             <figure class="pub-fig">
@@ -211,75 +196,65 @@ const position = (p: Publication) => {
   }
   .focus {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.25rem;
-  }
-  .focus-card {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    scroll-margin-top: 5.5rem;
-  }
-  .focus-card:target {
-    border-color: var(--accent);
-  }
-  .focus-fig {
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 0.9rem;
     margin: 0;
-    padding: 1rem 1rem 0;
+    padding: 0;
+    list-style: none;
   }
-  .focus-fig canvas {
-    display: block;
-    width: 100%;
-    aspect-ratio: 16 / 10;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-    background: var(--bg-sunk);
-  }
-  .focus-fig figcaption {
-    margin-top: 0.5rem;
-    font-size: 0.78rem;
-    color: var(--text-3);
-  }
-  .focus-body {
+  .focus-item a {
     display: flex;
     flex-direction: column;
-    gap: 0.1rem;
-    flex: 1;
-    padding: 1rem 1.4rem 1.4rem;
+    gap: 0.15rem;
+    height: 100%;
+    padding: 0.95rem 1.15rem;
+    border: 1px solid var(--line);
+    border-left: 2px solid var(--accent);
+    border-radius: var(--radius-sm);
+    background: var(--bg-elev);
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 0.2s, transform 0.2s var(--ease);
+  }
+  .focus-item a:hover,
+  .focus-item a:focus-visible {
+    border-color: var(--accent);
+    transform: translateY(-2px);
   }
   .focus-meta {
-    font-size: 0.7rem;
-    letter-spacing: 0.06em;
+    font-size: 0.66rem;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--text-3);
   }
   .focus-title {
-    margin-top: 0.4rem;
+    margin-top: 0.2rem;
     font-family: var(--font-serif);
-    font-size: clamp(1.4rem, 2.2vw, 1.7rem);
-    line-height: 1.15;
+    font-size: 1.45rem;
+    line-height: 1.1;
   }
-  .focus-body .pub-links {
-    margin-top: auto;
-    padding-top: 1rem;
+  .focus-sub {
+    font-size: 0.85rem;
+    color: var(--text-2);
   }
-  .built {
-    display: flex;
-    flex-wrap: wrap;
+  .focus-go {
+    display: inline-flex;
     align-items: center;
-    gap: 0.4rem 1rem;
-    margin-top: 0.9rem;
-    padding-top: 0.8rem;
-    border-top: 1px dashed var(--line-strong);
+    gap: 0.35rem;
+    margin-top: auto;
+    padding-top: 0.6rem;
+    font-size: 0.7rem;
+    color: var(--accent);
   }
-  .built .mono {
-    font-size: 0.68rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+  .pub {
+    scroll-margin-top: 6rem;
+  }
+  .badge.recent {
     color: var(--fig-2);
+    border-color: color-mix(in srgb, var(--fig-2) 50%, transparent);
   }
 
-  /* earlier papers */
+  /* all papers */
   .list-head {
     display: flex;
     flex-wrap: wrap;
@@ -451,9 +426,6 @@ const position = (p: Publication) => {
     }
   }
   @media (max-width: 860px) {
-    .focus {
-      grid-template-columns: 1fr;
-    }
     .scholar {
       grid-template-columns: repeat(3, auto);
     }

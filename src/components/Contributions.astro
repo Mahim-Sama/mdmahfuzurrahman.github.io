@@ -1,0 +1,220 @@
+---
+import Icon from './Icon.astro';
+import Rich from './Rich.astro';
+import { contributions, publications, leadAuthorship } from '../data/site';
+
+interface Props {
+  downloads: number;
+}
+const { downloads } = Astro.props;
+
+const fmt = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : String(n));
+
+// Read venue and year from the matching paper, so they never drift out of sync.
+// Author position is only shown when you are first or joint first author; the full author list is in Research.
+const cards = contributions.map((c) => {
+  const p = c.paper ? publications.find((x) => x.title.startsWith(c.paper!)) : undefined;
+  const position = p ? leadAuthorship(p) : undefined;
+  const venue = p ? `${p.status}${p.year ? ` · ${p.year}` : ''}` : undefined;
+  const metrics = (c.metrics ?? []).map((m) => ({ ...m, v: m.v.replace('{downloads}', fmt(downloads)) }));
+  return { ...c, position, venue, metrics };
+});
+// one accent per card, cycling through the site's figure colours
+const tint = ['--accent', '--fig-2', '--fig-3'];
+---
+
+<section class="section" id="contributions">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <p class="eyebrow"><b>01</b> Contributions</p>
+      <h2 class="h-display">What I have <em>contributed</em>.</h2>
+      <p class="lede">
+        The work I'd point to first, done together with my co-authors. Each card says what it does and what it achieved. Full
+        author lists are in Research below.
+      </p>
+    </div>
+
+    <ol class="contribs">
+      {
+        cards.map((c, n) => (
+          <li class:list={['contrib card', { wide: c.wide }]} id={c.id} style={`--c: var(${tint[n % tint.length]})`} data-reveal>
+            <figure class="contrib-fig">
+              <canvas data-figure={c.figure.kind} role="img" aria-label={`Animated sketch: ${c.figure.caption}`} />
+              <figcaption>{c.figure.caption}</figcaption>
+            </figure>
+
+            <div class="contrib-body">
+              <p class="contrib-meta mono">
+                <span class="contrib-kind">{c.kind}</span>
+                {c.venue && <span>{c.venue}</span>}
+                {c.position && <span>{c.position}</span>}
+              </p>
+              <h3 class="contrib-title">{c.name}</h3>
+              <p class="contrib-claim">
+                <Rich text={c.claim} />
+              </p>
+
+              {c.metrics.length > 0 && (
+                <dl class="contrib-metrics">
+                  {c.metrics.map((m) => (
+                    <div>
+                      <dt>{m.k}</dt>
+                      <dd>{m.v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+
+              <div class="contrib-links">
+                {c.links.map((l, i) => (
+                  <a class:list={['btn btn-sm', { 'btn-primary': i === 0 }]} href={l.href} target="_blank" rel="noopener">
+                    {l.label} <Icon name="arrow" size={14} />
+                  </a>
+                ))}
+              </div>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
+
+<style>
+  .contribs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .contrib {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    scroll-margin-top: 5.5rem;
+    border-top: 2px solid var(--c);
+    transition: border-color 0.3s;
+  }
+  .contrib:target {
+    border-color: var(--c);
+    box-shadow: 0 0 0 1px var(--c), var(--shadow);
+  }
+
+  /* the wide card: figure on the left, text on the right */
+  .contrib.wide {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .contrib.wide .contrib-fig {
+    padding: 1.25rem 0 1.25rem 1.25rem;
+    align-self: center;
+  }
+  .contrib.wide .contrib-body {
+    padding: 1.5rem 1.75rem;
+  }
+  .contrib.wide .contrib-title {
+    font-size: clamp(2rem, 3.4vw, 2.6rem);
+  }
+
+  .contrib-fig {
+    margin: 0;
+    padding: 1rem 1rem 0;
+  }
+  .contrib-fig canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--bg-sunk);
+  }
+  .contrib-fig figcaption {
+    margin-top: 0.5rem;
+    font-size: 0.78rem;
+    color: var(--text-3);
+  }
+
+  .contrib-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 1rem 1.4rem 1.4rem;
+  }
+  .contrib-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.9rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  .contrib-kind {
+    color: var(--c);
+  }
+  .contrib-title {
+    margin-top: 0.35rem;
+    font-family: var(--font-serif);
+    font-size: clamp(1.6rem, 2.4vw, 2rem);
+    line-height: 1.1;
+  }
+  .contrib-claim {
+    margin-top: 0.6rem;
+    color: var(--text-2);
+  }
+
+  .contrib-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem 1.75rem;
+    margin: 1.1rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px dashed var(--line-strong);
+  }
+  .contrib-metrics div {
+    display: flex;
+    flex-direction: column-reverse;
+    max-width: 13rem;
+  }
+  .contrib-metrics dd {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 2rem;
+    line-height: 1;
+    color: var(--c);
+    font-variant-numeric: tabular-nums;
+  }
+  .contrib-metrics dt {
+    margin-top: 0.35rem;
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: var(--text-3);
+  }
+
+  .contrib-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: auto;
+    padding-top: 1.2rem;
+  }
+
+  @media (max-width: 860px) {
+    .contribs {
+      grid-template-columns: 1fr;
+    }
+    .contrib.wide {
+      display: flex;
+    }
+    .contrib.wide .contrib-fig {
+      padding: 1rem 1rem 0;
+    }
+    .contrib.wide .contrib-body {
+      padding: 1rem 1.4rem 1.4rem;
+    }
+  }
+</style>
