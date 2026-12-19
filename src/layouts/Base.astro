@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { profile } from '../data/site';
+import { profile, socials, experience, publications } from '../data/site';
 import { url } from '../scripts/url';
 
 interface Props {
@@ -9,9 +9,16 @@ interface Props {
 }
 
 const {
-  title = `${profile.name} (${profile.nickname}) · ${profile.role}`,
-  description = `${profile.name} — ${profile.role} in ${profile.location}. Multimodal perception, vision-language models and world models. Publications, projects and CV.`,
+  // The name comes first in both: most visitors arrive by searching for it (e.g. after reading an email or a paper).
+  title = `${profile.name} (${profile.nickname}) · ML Researcher, World Models & Autonomous Driving`,
+  description = `${profile.name} (${profile.nickname}), ML researcher in ${profile.location.split(',')[0]} working on world models for autonomous driving (TriCosmos), multimodal perception and vision-language models. Papers, code and CV.`,
 } = Astro.props;
+
+const job = experience[0];
+// Papers with a public link, so search engines can tie the name to the work.
+const papers = publications
+  .filter((p) => p.links?.[0]?.href)
+  .map((p) => ({ '@type': 'ScholarlyArticle', name: p.title, url: p.links[0].href, ...(p.year && { datePublished: String(p.year) }) }));
 
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL(url('favicon/Logo.png'), Astro.site);
@@ -24,6 +31,7 @@ const ogImage = new URL(url('favicon/Logo.png'), Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <meta name="author" content={profile.name} />
     <link rel="canonical" href={canonical} />
     <meta name="theme-color" content="#040509" />
 
@@ -31,7 +39,8 @@ const ogImage = new URL(url('favicon/Logo.png'), Astro.site);
     <link rel="icon" type="image/png" sizes="32x32" href={url('favicon/favicon-32x32.png')} />
     <link rel="icon" type="image/png" sizes="16x16" href={url('favicon/favicon-16x16.png')} />
 
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content="profile" />
+    <meta property="og:site_name" content={`${profile.name} (${profile.nickname})`} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
@@ -45,15 +54,14 @@ const ogImage = new URL(url('favicon/Logo.png'), Astro.site);
       alternateName: profile.nickname,
       jobTitle: profile.role,
       url: canonical.href,
+      description,
       address: { '@type': 'PostalAddress', addressLocality: 'Dhaka', addressCountry: 'BD' },
-      alumniOf: 'Ahsanullah University of Science and Technology',
-      sameAs: [
-        'https://www.linkedin.com/in/mahfuzur-mahim-rahman/',
-        'https://github.com/Mahim-Sama',
-        'https://www.researchgate.net/profile/Md-Mahfuzur-Rahman-32',
-        'https://www.kaggle.com/mahfuzurmahimrahman',
-        'https://huggingface.co/Miham-Sama',
-      ],
+      alumniOf: { '@type': 'CollegeOrUniversity', name: 'Ahsanullah University of Science and Technology' },
+      ...(job && { worksFor: { '@type': 'Organization', name: job.org, url: job.orgHref } }),
+      knowsAbout: profile.interests,
+      // Profiles that are the same person; Google Scholar is the strongest signal for a researcher.
+      sameAs: socials.map((s) => s.href),
+      ...(papers.length && { subjectOf: papers }),
     })} />
 
     <!-- Dark is the default; apply a saved light choice before first paint to avoid a flash. -->

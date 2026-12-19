@@ -1,6 +1,10 @@
 /**
  * All of the site's content lives in this file.
  * Edit the text here — the components only handle layout.
+ *
+ * Key terms: wrap a phrase in **double stars** to give it a subtle highlight, so readers skimming the page
+ * catch it first. Works in the About paragraphs, experience highlights, the featured model and project blurbs.
+ * Use a few per paragraph at most — if everything stands out, nothing does.
  */
 
 export const profile = {
@@ -26,9 +30,9 @@ export const profile = {
     { k: 'Interests', items: ['Cybersecurity & cyber defense', 'Vision robotics'] },
   ],
   about: [
-    "I am a machine learning researcher, and I also build the systems needed for my research. That means proposing models, writing the code that trains and evaluates them, and shipping the tools around them. That's what I've been doing in the ML team at Silicon Orchard Ltd. since March 2024.",
-    'My current research is on world models for autonomous driving. I proposed TriCosmos, a driving world model that forecasts what a car’s RGB camera, thermal camera and LiDAR will record over the next two seconds, even in fog, rain, snow and at night. I also co-authored WALDO, which uses world-model features to find one specific car or aircraft in a crowded scene from a single photo. Earlier, I worked on knowledge-enhanced captioning of disaster imagery, rule-guided clustering, multimodal datasets for low-resource Bangla, and the security risks of AI coding assistants.',
-    'Moving forward, my goal is to excel in vision robotics or cybersecurity and cyber defense, fields where systems must reliably perceive their environment and withstand threats, rather than merely performing well on tests.',
+    "I am a **machine learning researcher**, and I also **build the systems** needed for my research. That means proposing models, writing the code that trains and evaluates them, and shipping the tools around them. That's what I've been doing in the ML team at Silicon Orchard Ltd. since March 2024.",
+    'My current research is on **world models** for **autonomous driving**. I proposed **TriCosmos**, a driving world model that forecasts what a car’s **RGB camera, thermal camera and LiDAR** will record over the next two seconds, even in fog, rain, snow and at night. I also co-authored **WALDO**, which uses world-model features to find one specific car or aircraft in a crowded scene from a single photo. Earlier, I worked on knowledge-enhanced captioning of disaster imagery, rule-guided clustering, **multimodal datasets** for low-resource Bangla, and the **security risks of AI coding assistants**.',
+    'Moving forward, my goal is to excel in **vision robotics** or **cybersecurity and cyber defense**, fields where systems must reliably perceive their environment and withstand threats, rather than merely performing well on tests.',
   ],
   interests: [
     'World Models',
@@ -85,27 +89,27 @@ export const experience = [
     highlights: [
       {
         title: 'TriCosmos world model',
-        text: 'Proposed TriCosmos, a tri-modal driving world model on NVIDIA Cosmos-Predict2.5-2B, and built its core codebase and evaluation pipeline for joint RGB, thermal and LiDAR forecasting, with LoRA post-training on DSERT-RoLL. Paper: “Beyond the Camera”.',
+        text: 'Proposed TriCosmos, a **tri-modal driving world model** on NVIDIA Cosmos-Predict2.5-2B, and built its core codebase and evaluation pipeline for **joint RGB, thermal and LiDAR forecasting**, with **LoRA post-training** on DSERT-RoLL. Paper: “Beyond the Camera”.',
       },
       {
         title: 'Agentic one-shot retrieval',
-        text: 'Designed a training-free retrieval cascade (OWLv2 / Grounding DINO → SigLIP2 / CLIP → DINOv2) re-ranked by a ReAct VLM agent that reasons over seven deterministic visual tools.',
+        text: 'Designed a **training-free retrieval cascade** (OWLv2 / Grounding DINO → SigLIP2 / CLIP → DINOv2) re-ranked by a **ReAct VLM agent** that reasons over seven deterministic visual tools.',
       },
       {
         title: 'GraphRAG for detection',
-        text: 'Combined image features with a knowledge graph in a Dockerised FalkorDB, using GraphRAG to give an object detector semantic context.',
+        text: 'Combined image features with a **knowledge graph** in a Dockerised FalkorDB, using GraphRAG to give an **object detector semantic context**.',
       },
       {
         title: 'VLM fine-tuning & evaluation',
-        text: 'Fine-tuned a vision-language model on domain-specific subjects and assessed the generated images with checks that go beyond CLIPScore.',
+        text: '**Fine-tuned a vision-language model** on domain-specific subjects and assessed the generated images with checks that go **beyond CLIPScore**.',
       },
       {
         title: 'Clustering research',
-        text: 'Physics-guided clustering for vehicle sub-types, plus fuzzy c-means with autoencoder text features for an operations project.',
+        text: '**Physics-guided clustering** for vehicle sub-types, plus **fuzzy c-means** with autoencoder text features for an operations project.',
       },
       {
         title: 'RAG in production',
-        text: 'Implemented a RAG system for a corporate client and deployed its FastAPI service on the company’s own servers.',
+        text: 'Implemented a **RAG system** for a corporate client and **deployed** its FastAPI service **on the company’s own servers**.',
       },
     ],
     stack: ['PyTorch', 'Cosmos', 'LoRA', 'YOLO', 'Grounding DINO', 'CLIP / SigLIP2', 'DINOv2', 'GraphRAG', 'FalkorDB', 'FastAPI', 'Docker'],
@@ -137,9 +141,9 @@ export const skills = [
 export const featured = {
   kicker: 'Featured model',
   title: 'TriCosmos-2.5-predict',
-  subtitle: 'The model I proposed in “Beyond the Camera”: a driving world model that forecasts RGB, thermal and LiDAR depth together.',
+  subtitle: 'The model I proposed in “Beyond the Camera”: a **driving world model** that forecasts **RGB, thermal and LiDAR depth together**.',
   body:
-    'Given five observed frames (0.5 s at 10 Hz), it predicts the next twenty (2 s) for all three sensors at once, in fog, rain, snow and at night. The trick is to show the three sensors to the model as one video: a 2×2 grid of sensor tiles. It is NVIDIA Cosmos-Predict2.5-2B post-trained with LoRA on real DSERT-RoLL driving data.',
+    'Given five observed frames (0.5 s at 10 Hz), it predicts the next twenty (2 s) for all three sensors at once, **in fog, rain, snow and at night**. The trick is to show the three sensors to the model as **one video: a 2×2 grid of sensor tiles**. It is NVIDIA Cosmos-Predict2.5-2B **post-trained with LoRA** on real DSERT-RoLL driving data.',
   facts: [
     { k: 'Observed', v: '5 frames' },
     { k: 'Forecast', v: '20 frames · 2 s' },
@@ -170,7 +174,7 @@ export const projects: Project[] = [
   {
     title: 'PCMDE',
     blurb:
-      'Scores whether a synthetic image is physically plausible, not just on-caption. Detects parts with a detector plus two VLMs, checks them against JSON physics rules, then asks an LLM for a verdict.',
+      'Scores whether a synthetic image is **physically plausible**, not just on-caption. Detects parts with a detector plus **two VLMs**, checks them against **JSON physics rules**, then asks an **LLM for a verdict**.',
     tags: ['YOLOv12', 'Grounding DINO + SAM', 'DeepSeek-VL2', 'Pixtral'],
     links: [
       { label: 'Code', href: 'https://github.com/Mahim-Sama/PCMDE' },
@@ -181,7 +185,7 @@ export const projects: Project[] = [
   {
     title: 'ExamHelper',
     blurb:
-      'A RAG study assistant. Ingests PDFs, notes and handwritten pages (OCR), runs hybrid dense + BM25 search with reranking, and answers questions, writes practice problems or builds recap PDFs.',
+      'A **RAG study assistant**. Ingests PDFs, notes and handwritten pages (OCR), runs **hybrid dense + BM25 search with reranking**, and answers questions, writes practice problems or builds recap PDFs.',
     tags: ['RAG', 'Pinecone', 'Cohere rerank', 'Claude'],
     links: [{ label: 'Code', href: 'https://github.com/Mahim-Sama/examHelper' }],
     kind: 'tool',
@@ -189,7 +193,7 @@ export const projects: Project[] = [
   {
     title: 'KMSWC',
     blurb:
-      'Desktop simulator for a two-stage, six-layer composting process, tracking temperature, moisture, volatile solids and oxygen hour by hour. Software for a co-authored paper.',
+      '**Desktop simulator** for a two-stage, six-layer composting process, tracking temperature, moisture, volatile solids and oxygen hour by hour. Software for a **co-authored paper**.',
     tags: ['Python', 'Simulation', 'Desktop app'],
     links: [
       { label: 'Code', href: 'https://github.com/Mahim-Sama/kmswc' },
@@ -200,7 +204,7 @@ export const projects: Project[] = [
   {
     title: 'Segmentation → detection',
     blurb:
-      'Converts RescueNet semantic masks into YOLO bounding boxes with OpenCV, fitting minimum-area boxes so neighbouring objects overlap as little as possible.',
+      'Converts RescueNet **semantic masks into YOLO bounding boxes** with OpenCV, fitting minimum-area boxes so neighbouring objects overlap as little as possible.',
     tags: ['OpenCV', 'YOLO format', 'RescueNet'],
     links: [
       { label: 'Code', href: 'https://github.com/Mahim-Sama/Converting_dataset_Semantic_to_Obj_detection' },
@@ -211,7 +215,7 @@ export const projects: Project[] = [
   {
     title: 'ECG classification study',
     blurb:
-      'EDA plus a side-by-side of five supervised models, k-means, and three ensembles (Random Forest, Gradient Boosting, XGBoost) on an ECG dataset.',
+      'EDA plus a side-by-side of **five supervised models**, k-means, and **three ensembles** (Random Forest, Gradient Boosting, XGBoost) on an ECG dataset.',
     tags: ['scikit-learn', 'XGBoost', 'EDA'],
     links: [{ label: 'Code', href: 'https://github.com/Mahim-Sama/ML_learning_ECG_dataset' }],
     kind: 'learning',
@@ -219,7 +223,7 @@ export const projects: Project[] = [
   {
     title: 'Apparel CNN suite',
     blurb:
-      'The same apparel dataset through five models: VGG16, ResNetV2 and Inception transfer learning, plus custom CNNs in PyTorch and Keras.',
+      'The same apparel dataset through five models: VGG16, ResNetV2 and Inception **transfer learning**, plus **custom CNNs** in PyTorch and Keras.',
     tags: ['Transfer learning', 'PyTorch', 'Keras'],
     links: [
       { label: 'VGG16', href: 'https://github.com/Mahim-Sama/Apparel_dataset_VGG_net' },

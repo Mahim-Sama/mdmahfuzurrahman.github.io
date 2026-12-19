@@ -158,6 +158,33 @@ a:hover {
   text-decoration-color: currentColor;
 }
 
+/* Key terms (written as **term** in site.ts): a quiet lift out of the muted body text, so skimmers catch them. */
+.kw {
+  font-weight: 600;
+  color: var(--text);
+}
+/* Headline terms in About: a marker sweeps in behind them once the paragraph scrolls into view. */
+.attn {
+  padding: 0.05em 0.25em;
+  margin: 0 -0.1em;
+  border-radius: 4px;
+  font-weight: inherit;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 28%, transparent), color-mix(in srgb, var(--accent) 10%, transparent)) no-repeat 0 100% / 0% 100%;
+  transition: background-size 0.9s var(--ease) calc(0.5s + var(--n, 0) * 0.12s), color 0.2s;
+}
+.is-in .attn {
+  background-size: 100% 100%;
+}
+.attn:hover {
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .attn {
+    transition: none;
+    background-size: 100% 100%;
+  }
+}
+
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;

@@ -1,0 +1,28 @@
+---
+/**
+ * Renders text from site.ts, turning **double-starred** phrases into subtle keyword highlights,
+ * so a skimming reader picks up the key terms first.
+ * Phrases listed in `sweep` get the animated marker instead (used for the headline terms in About).
+ */
+interface Props {
+  text: string;
+  sweep?: string[];
+}
+const { text, sweep = [] } = Astro.props;
+
+// "a **b** c" -> ['a ', 'b', ' c']: odd indexes are the starred phrases.
+const parts = text.split('**');
+let n = 0;
+---
+
+{
+  parts.map((part, i) =>
+    i % 2 === 0 ? (
+      part
+    ) : sweep.includes(part) ? (
+      <mark class="kw attn" style={`--n:${n++}`}>{part}</mark>
+    ) : (
+      <strong class="kw">{part}</strong>
+    ),
+  )
+}

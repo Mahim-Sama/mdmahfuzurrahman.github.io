@@ -1,10 +1,9 @@
 ---
+import Rich from './Rich.astro';
 import { profile, education, tests, skills, experience } from '../data/site';
 
-// Key terms get an "attention" highlight that sweeps in behind them.
-const terms = ['TriCosmos', 'WALDO', 'world models', 'world-model'];
-const termRe = new RegExp(`(${terms.join('|')})`, 'g');
-const split = (text: string) => text.split(termRe).filter(Boolean);
+// Of the **starred** terms in the About text, these get the animated marker; the rest get the quiet highlight.
+const sweep = ['world models', 'TriCosmos', 'WALDO'];
 
 // Rough "embedding space": topics sharing a group light up together on hover.
 const groups: Record<string, string[]> = {
@@ -49,9 +48,7 @@ const ckpts = [
         {
           profile.about.map((p) => (
             <p>
-              {split(p).map((part, n) =>
-                terms.includes(part) ? <mark class="attn" style={`--n:${n}`}>{part}</mark> : part,
-              )}
+              <Rich text={p} sweep={sweep} />
             </p>
           ))
         }
@@ -237,22 +234,6 @@ const ckpts = [
   .skill li {
     padding: 0.18rem 0;
     font-size: 0.95rem;
-  }
-
-  /* ---- attention highlight behind key terms ---- */
-  .attn {
-    padding: 0.05em 0.25em;
-    margin: 0 -0.1em;
-    border-radius: 4px;
-    color: var(--text);
-    background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 28%, transparent), color-mix(in srgb, var(--accent) 10%, transparent)) no-repeat 0 100% / 0% 100%;
-    transition: background-size 0.9s var(--ease) calc(0.5s + var(--n) * 0.12s), color 0.2s;
-  }
-  .about-text:global(.is-in) .attn {
-    background-size: 100% 100%;
-  }
-  .attn:hover {
-    color: var(--accent);
   }
 
   /* ---- interests: embedding-space neighbours ---- */
@@ -512,14 +493,12 @@ const ckpts = [
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .attn,
     .m-bar i,
     .ckpts::before,
     .ckpts li,
     .skill li {
       transition: none;
     }
-    .attn { background-size: 100% 100%; }
     .m-bar i { transform: scaleX(var(--v)); }
     .ckpts::before { transform: none; }
     .ckpts li { opacity: 1; }

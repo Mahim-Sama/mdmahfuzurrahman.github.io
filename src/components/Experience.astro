@@ -1,5 +1,6 @@
 ---
 import Icon from './Icon.astro';
+import Rich from './Rich.astro';
 import { experience } from '../data/site';
 
 // Each highlight gets a small live diagram of what it describes (drawn in src/scripts/experience.ts).
@@ -72,7 +73,7 @@ const since = (period: string) => {
                       <h4>{h.title}</h4>
                       {v && <span class="kind mono">{v.kind}</span>}
                     </div>
-                    <p>{h.text}</p>
+                    <p><Rich text={h.text} /></p>
                   </div>
                 </li>
               );
