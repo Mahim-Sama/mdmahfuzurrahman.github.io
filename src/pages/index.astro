@@ -2,7 +2,6 @@
 import Base from '../layouts/Base.astro';
 import Nav from '../components/Nav.astro';
 import Hero from '../components/Hero.astro';
-import Contributions from '../components/Contributions.astro';
 import About from '../components/About.astro';
 import Experience from '../components/Experience.astro';
 import Work from '../components/Work.astro';
@@ -38,10 +37,9 @@ const downloads = await hfDownloads();
   <Nav />
   <main id="main">
     <Hero downloads={downloads} />
-    <Contributions downloads={downloads} />
     <About />
     <Publications />
-    <Work />
+    <Work downloads={downloads} />
     <Experience />
     <Learning />
     <Activities />

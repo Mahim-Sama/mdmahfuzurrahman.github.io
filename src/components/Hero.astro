@@ -2,7 +2,7 @@
 import { getImage } from 'astro:assets';
 import Icon from './Icon.astro';
 import portrait from '../assets/portrait.jpg';
-import { profile, socials, publications, scholar, contributionFor, leadAuthorship } from '../data/site';
+import { profile, socials, publications, scholar, ME } from '../data/site';
 import { url } from '../scripts/url';
 
 interface Props {
@@ -14,8 +14,7 @@ const img = await getImage({ src: portrait, width: 640, format: 'webp', quality:
 const img2x = await getImage({ src: portrait, width: 960, format: 'webp', quality: 80 });
 
 const fmt = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : String(n));
-const firstAuthor = publications.filter((p) => leadAuthorship(p) === 'First author').length;
-const jointFirst = publications.filter((p) => leadAuthorship(p) === 'Joint first author').length;
+const firstAuthor = publications.filter((p) => p.authors[0] === ME).length;
 const current = publications.filter((p) => p.featured);
 const ringColor = ['--accent', '--fig-2', '--fig-3'];
 // Profile links float freely around the round portrait, each followed by a tracking box.
@@ -130,25 +129,12 @@ const objs = objLayout.flatMap((o, i) => {
               <li style={`--c: var(${ringColor[r]}); --r: ${r}`}>
                 <span class="const-k">{f.k}</span>
                 <span class="const-items">
-                  {f.items.map((it, j) => {
-                    const ext = it.href?.startsWith('http');
-                    const inner = (
-                      <>
-                        <i class="star" aria-hidden="true" />
-                        <span class="const-text">
-                          <span class="const-name">{it.name}</span>
-                          <span class="const-note">{it.note.replace('{downloads}', fmt(downloads))}</span>
-                        </span>
-                      </>
-                    );
-                    return it.href ? (
-                      <a class="const-item" style={`--j: ${j}`} href={it.href} target={ext ? '_blank' : undefined} rel={ext ? 'noopener' : undefined}>
-                        {inner}
-                      </a>
-                    ) : (
-                      <span class="const-item" style={`--j: ${j}`}>{inner}</span>
-                    );
-                  })}
+                  {f.items.map((it, j) => (
+                    <span class="const-item" style={`--j: ${j}`}>
+                      <i class="star" aria-hidden="true" />
+                      {it}
+                    </span>
+                  ))}
                 </span>
               </li>
             ))
@@ -157,7 +143,7 @@ const objs = objLayout.flatMap((o, i) => {
       </div>
 
       <div class="hero-cta" data-in style="--d:6">
-        <a class="btn btn-primary" href="#contributions">See my contributions</a>
+        <a class="btn btn-primary" href="#research">Explore my research</a>
         <a class="btn" href={url(profile.cv)} target="_blank" rel="noopener"><Icon name="eye" /> View CV</a>
         <a class="btn" href={url(profile.cv)} download><Icon name="down" /> Download</a>
       </div>
@@ -169,7 +155,7 @@ const objs = objLayout.flatMap((o, i) => {
         </div>
         <div>
           <dt>Papers &amp; preprints</dt>
-          <dd><b data-count={publications.length}>{publications.length}</b><span>{firstAuthor} as first author{jointFirst > 0 && ` · ${jointFirst} joint first`}</span></dd>
+          <dd><b data-count={publications.length}>{publications.length}</b><span>{firstAuthor} as first author</span></dd>
         </div>
         <div>
           <dt>Model downloads</dt>
@@ -186,7 +172,7 @@ const objs = objLayout.flatMap((o, i) => {
         {
           current.map((p) => (
             <li>
-              <a href={`#${contributionFor(p)?.id ?? p.id}`}>
+              <a href={`#${p.id}`}>
                 <span class="now-meta">{p.status} · {p.year}</span>
                 <span class="now-title">{p.title.split(':')[0]}</span>
                 <span class="now-sub">{p.title.split(':').slice(1).join(':').trim()}</span>
@@ -434,33 +420,6 @@ const objs = objLayout.flatMap((o, i) => {
   @keyframes twinkle {
     0%, 100% { transform: scale(1); opacity: 1; }
     50% { transform: scale(0.7) rotate(45deg); opacity: 0.65; }
-  }
-  .const-text {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.25;
-  }
-  .const-note {
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
-    font-weight: 400;
-    color: var(--text-2);
-    letter-spacing: 0.01em;
-  }
-  a.const-item {
-    color: inherit;
-    text-decoration: none;
-  }
-  a.const-item .const-name {
-    text-decoration: underline;
-    text-decoration-color: color-mix(in srgb, var(--c) 45%, transparent);
-    text-underline-offset: 3px;
-    text-decoration-thickness: 1px;
-  }
-  a.const-item:focus-visible {
-    outline: 2px solid var(--c);
-    outline-offset: 4px;
-    border-radius: 4px;
   }
   .const-item:global(.is-hot) {
     color: var(--c);

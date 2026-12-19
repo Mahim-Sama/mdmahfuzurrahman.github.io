@@ -23,37 +23,12 @@ export const profile = {
   now: 'World models for autonomous driving',
   /** Words typed one after another in the hero's "> focus:" line. */
   typed: ['world_models', 'autonomous_driving', 'computer_vision', 'vision_robotics', 'cyber_defense', 'vision_language'],
-  /**
-   * The three rows under the hero introduction (the "constellation").
-   * Each item names a real contribution, with a short proof line and a link to it.
-   * `note` may contain {downloads}, replaced at build time with the Hugging Face count.
-   * Items without `href` are shown as plain text (used for "Next", where there is no work to link yet).
-   */
+  /** The three orbits around the hero introduction: each category and its items. */
   focus: [
-    {
-      k: 'Research',
-      items: [
-        { name: 'TriCosmos', note: 'driving world model · −2.1 m LiDAR error', href: '#c-tricosmos' },
-        { name: 'WALDO', note: 'one-shot object detection', href: '#c-waldo' },
-        { name: 'VLCE', note: 'first author · ALVR 2026', href: '#c-vlce' },
-      ],
-    },
-    {
-      k: 'Built',
-      items: [
-        { name: 'TriCosmos-2.5', note: '{downloads} downloads · 30 days', href: 'https://huggingface.co/SORALab/TriCosmos-2.5-predict' },
-        { name: 'BanglaCalamityMMD', note: '7,903 text–image pairs · IJDRR', href: '#c-calamity' },
-        { name: 'PCMDE', note: 'open-source benchmark', href: '#c-pcmde' },
-      ],
-    },
-    {
-      k: 'Next',
-      items: [
-        { name: 'Cyber defense', note: 'AI security · adversarial ML' },
-        { name: 'Vision robotics', note: 'perception that holds up' },
-      ],
-    },
-  ] as { k: string; items: { name: string; note: string; href?: string }[] }[],
+    { k: 'Research', items: ['World models', 'Vision-language', 'Multimodal datasets'] },
+    { k: 'Build', items: ['Released models', 'Benchmarks', 'Open-source tools'] },
+    { k: 'Interests', items: ['Cybersecurity & cyber defense', 'Vision robotics'] },
+  ],
   /** Compact intro shown first in About. The full paragraphs below open from its "Read more" button. */
   aboutShort:
     "I am a **machine learning engineer and researcher** specializing in **computer vision**. I am also interested in **cyber defense**, **AI security** and **vision robotics**. I have worked with cutting-edge tools for machine learning and am eager to explore new topics where I can contribute innovative ideas. I am always looking for opportunities to grow, as I believe learning never ends. I hold the conviction that knowledge is invaluable, and challenges only serve to strengthen us. My goal is to expand my knowledge further and use it to make a positive impact on the world. I am actively looking for **PhD or Master’s opportunities** in my areas of interest.",
@@ -106,112 +81,6 @@ export const scholar = {
 };
 
 /* ------------------------------------------------------------------ */
-/* Contributions                                                       */
-/* ------------------------------------------------------------------ */
-
-export type Contribution = {
-  /** Anchor id; the hero rows link here. */
-  id: string;
-  name: string;
-  /** What kind of contribution this is: a model, a dataset, a metric… */
-  kind: string;
-  /** Start of the paper's title in `publications`; venue and year are read from it. */
-  paper?: string;
-  /** Animated figure (drawn in src/scripts/figures.ts) and its caption. */
-  figure: { kind: FigureKind; caption: string };
-  /** One or two sentences on what it does. Lead with the result. **double stars** highlight. */
-  claim: string;
-  /** Headline numbers. `v` may contain {downloads}, replaced at build time. */
-  metrics?: { v: string; k: string }[];
-  links: { label: string; href: string }[];
-  /** Shown as the wide card at the top. */
-  wide?: boolean;
-};
-
-export const contributions: Contribution[] = [
-  {
-    id: 'c-tricosmos',
-    name: 'TriCosmos',
-    kind: 'Driving world model',
-    paper: 'Beyond the Camera',
-    wide: true,
-    figure: { kind: 'tricosmos', caption: 'Five observed frames, then a 20-frame forecast for all three sensors, through rain, fog, snow and night.' },
-    claim:
-      'To our knowledge, the **first world model to forecast RGB, thermal and LiDAR together**: it watches 0.5 s of driving and predicts the next 2 s for all three sensors, **in fog, rain, snow and at night**.',
-    metrics: [
-      { v: '−2.1 m', k: '2-second LiDAR error, from showing all three sensors as one video' },
-      { v: '{downloads}', k: 'Hugging Face downloads, last 30 days' },
-      { v: '5 → 20', k: 'frames observed → frames forecast' },
-    ],
-    links: [
-      { label: 'Paper', href: 'https://arxiv.org/abs/2611.22669' },
-      { label: 'Model (lab)', href: 'https://huggingface.co/SORALab/TriCosmos-2.5-predict' },
-      { label: 'Model (mine)', href: 'https://huggingface.co/Miham-Sama/TriCosmos-2.5-predict' },
-      { label: 'Kaggle', href: 'https://www.kaggle.com/models/mahfuzurmahimrahman/tricosmos-2.5-predict' },
-    ],
-  },
-  {
-    id: 'c-waldo',
-    name: 'WALDO',
-    kind: 'One-shot detection',
-    paper: 'WALDO',
-    figure: { kind: 'waldo', caption: 'One photo from another angle; WALDO finds that exact item among look-alikes, or its presence score reports it absent.' },
-    claim:
-      'Show it **one photo of an object** and it finds that exact instance in a cluttered scene, or says it isn’t there, with **no per-object training**. A small head reads frozen DINOv3 and V-JEPA 2.1 world-model features.',
-    metrics: [
-      { v: '47.9%', k: 'first-guess hits on unseen objects (S@1), vs ≤ 0.6% for OWLv2, Qwen2.5-VL-7B and template matching' },
-      { v: '3.3M', k: 'trainable parameters; the backbones stay frozen' },
-    ],
-    links: [{ label: 'Paper', href: 'https://arxiv.org/abs/2608.28216' }],
-  },
-  {
-    id: 'c-calamity',
-    name: 'BanglaCalamityMMD',
-    kind: 'Benchmark dataset',
-    paper: 'BanglaCalamityMMD',
-    figure: { kind: 'calamity', caption: 'Posts stream in and are sorted into disaster categories.' },
-    claim: 'A **text-and-image dataset** for identifying disasters in Bangla news and social-media posts, a **low-resource language**, as they are reported.',
-    metrics: [
-      { v: '7,903', k: 'annotated text–image pairs' },
-      { v: '8', k: 'categories' },
-    ],
-    links: [
-      { label: 'Paper', href: 'https://doi.org/10.1016/j.ijdrr.2025.105800' },
-      { label: 'Dataset', href: 'https://data.mendeley.com/datasets/7dggbjn5sd/1' },
-    ],
-  },
-  {
-    id: 'c-pcmde',
-    name: 'PCMDE',
-    kind: 'Evaluation metric',
-    paper: 'Physical Context Based',
-    figure: { kind: 'pcmde', caption: 'Detect parts, check physical rules, score. An engine above the fuselage fails.' },
-    claim:
-      'Scores whether a synthetic image is **physically plausible**, catching the structural errors that **CLIPScore and VQA scores miss**. Detectors and VLMs find the parts; an LLM checks them against physics rules.',
-    links: [
-      { label: 'Paper', href: 'https://arxiv.org/abs/2511.15204' },
-      { label: 'Code', href: 'https://github.com/Mahim-Sama/PCMDE' },
-    ],
-  },
-  {
-    id: 'c-vlce',
-    name: 'VLCE',
-    kind: 'Disaster captioning',
-    paper: 'VLCE',
-    figure: { kind: 'vlce', caption: 'YOLO detections, a generic VLM caption, knowledge-graph terms, then a damage-aware caption.' },
-    claim: 'Feeds **ConceptNet and WordNet** knowledge into captions of satellite and UAV disaster imagery, so they describe damage, not just objects.',
-    metrics: [
-      { v: '95.33%', k: 'of image pairs where its captions beat QwenVL (InfoMetIC, RescueNet)' },
-      { v: '1,566', k: 'disaster terms added from ConceptNet and WordNet' },
-    ],
-    links: [
-      { label: 'Paper', href: 'https://arxiv.org/abs/2509.21609' },
-      { label: 'Workshop', href: 'https://alvr-workshop.github.io/' },
-    ],
-  },
-];
-
-/* ------------------------------------------------------------------ */
 /* Experience                                                          */
 /* ------------------------------------------------------------------ */
 
@@ -224,9 +93,7 @@ export const experience = [
     highlights: [
       {
         title: 'TriCosmos world model',
-        text: 'Proposed a **tri-modal driving world model** and built its codebase, evaluation pipeline and **LoRA post-training** on Cosmos-Predict2.5-2B.',
-        /** Optional: link to the matching contribution card instead of repeating its details here. */
-        link: { label: 'See the TriCosmos card', href: '#c-tricosmos' },
+        text: 'Proposed TriCosmos, a **tri-modal driving world model** on NVIDIA Cosmos-Predict2.5-2B, and built its core codebase and evaluation pipeline for **joint RGB, thermal and LiDAR forecasting**, with **LoRA post-training** on DSERT-RoLL. Paper: “Beyond the Camera”.',
       },
       {
         title: 'Agentic one-shot retrieval',
@@ -678,14 +545,3 @@ export const activities = [
 /** Google Apps Script endpoint that appends form submissions to a Google Sheet. */
 export const contactEndpoint =
   'https://script.google.com/macros/s/AKfycby7_6g6qtsROuqIBTKIXAX57jHYbTeHnD_FBYP4Ytg1uvkXX2zBuSI4g8Dm8C-lNN0P/exec';
-
-/** 'First author', 'Joint first author', or undefined when you are neither. */
-export const leadAuthorship = (p: Publication) => {
-  const i = p.authors.indexOf(ME);
-  if (i === 0 && !(p.equal && p.equal > 1)) return 'First author';
-  if (i >= 0 && p.equal && i < p.equal) return 'Joint first author';
-  return undefined;
-};
-
-/** The contribution card for a paper, if there is one (matched by the card's `paper` title prefix). */
-export const contributionFor = (p: Publication) => contributions.find((c) => c.paper && p.title.startsWith(c.paper));
