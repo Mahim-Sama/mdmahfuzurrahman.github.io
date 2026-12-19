@@ -1,9 +1,33 @@
 ---
 import Rich from './Rich.astro';
+import { url } from '../scripts/url';
+import {
+  siC, siCplusplus, siDocker, siFastapi, siKeras, siLangchain, siLanggraph, siLatex,
+  siModelcontextprotocol, siOpenjdk, siPostman, siPython, siPytorch, siStreamlit, siTensorflow,
+} from 'simple-icons';
 import { profile, education, tests, skills, experience } from '../data/site';
 
 // Of the **starred** terms in the About text, these get the animated marker; the rest get the quiet highlight.
 const sweep = ['world models', 'TriCosmos', 'WALDO'];
+
+// Skills: one colour per group (same palette as the project tiles) and a logo where one exists.
+// Skills without a logo get a small mark instead. Logo is picked by the first word of the skill name.
+const skillTint = ['var(--accent)', 'var(--fig-4)', 'var(--fig-3)', 'var(--fig-2)'];
+const logos: Record<string, string> = {
+  python: siPython.path, 'c++': siCplusplus.path, c: siC.path, java: siOpenjdk.path, latex: siLatex.path,
+  pytorch: siPytorch.path, tensorflow: siTensorflow.path, keras: siKeras.path,
+  langchain: siLangchain.path, langgraph: siLanggraph.path,
+  agents: siModelcontextprotocol.path,
+  fastapi: siFastapi.path, docker: siDocker.path, streamlit: siStreamlit.path, postman: siPostman.path,
+};
+// Logos simple-icons doesn't have: an image in /public used as a stencil, filled with the tile colour.
+// Kivy: the mark from Kivy's official logo (github.com/kivy/kivy-website, content/logos).
+const masks: Record<string, string> = {
+  kivy: url('logos/kivy.png'),
+};
+const key = (item: string) => item.toLowerCase().split(/[\s(]/)[0];
+const logoFor = (item: string) => logos[key(item)];
+const maskFor = (item: string) => masks[key(item)];
 
 // Rough "embedding space": topics sharing a group light up together on hover.
 const groups: Record<string, string[]> = {
@@ -45,13 +69,32 @@ const ckpts = [
 
     <div class="about-grid">
       <div class="about-text" data-reveal>
-        {
-          profile.about.map((p) => (
-            <p>
-              <Rich text={p} sweep={sweep} />
-            </p>
-          ))
-        }
+        <p class="lede">
+          <Rich text={profile.aboutShort} sweep={sweep} />
+        </p>
+
+        <details class="tray">
+          <summary class="tray-toggle mono">
+            <span class="t-closed">Read more</span>
+            <span class="t-open">Show less</span>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </summary>
+          <div class="tray-body">
+            <ol class="story">
+              {profile.about.map((p, i) => (
+                <li class:list={['beat', { now: i === 0 }]} style={`--n:${i}`}>
+                  <span class="beat-k mono">
+                    <i aria-hidden="true"></i>
+                    {p.label}
+                  </span>
+                  <p>
+                    <Rich text={p.text} sweep={sweep} />
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </details>
 
         <h3 class="mini-head">Research interests</h3>
         <ul class="tags interests" data-interests>
@@ -132,14 +175,30 @@ const ckpts = [
     <div class="skills" data-reveal>
       {
         skills.map((s, g) => (
-          <div class="skill" style={`--g:${g}`}>
+          <div class="skill" style={`--g:${g}; --k:${skillTint[g % skillTint.length]}`}>
             <h3 class="mini-head">
               <span class="idx">{String(g + 1).padStart(2, '0')}</span> {s.group}
+              <span class="count">{s.items.length}</span>
             </h3>
             <ul>
-              {s.items.map((i, n) => (
-                <li style={`--n:${n}`}>{i}</li>
-              ))}
+              {s.items.map((i, n) => {
+                const logo = logoFor(i);
+                const mask = maskFor(i);
+                return (
+                  <li style={`--n:${n}`}>
+                    <span class="ico" aria-hidden="true">
+                      {logo ? (
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d={logo} /></svg>
+                      ) : mask ? (
+                        <b class="mask" style={`--mask:url(${mask})`} />
+                      ) : (
+                        <i />
+                      )}
+                    </span>
+                    {i}
+                  </li>
+                );
+              })}
             </ul>
           </div>
         ))
@@ -158,11 +217,129 @@ const ckpts = [
   .about-text {
     display: grid;
     gap: 1.1rem;
-    font-size: 1.08rem;
+    font-size: 0.98rem;
     color: var(--text-2);
   }
-  .about-text p:first-child {
+  /* ---- compact intro + "Read more" tray holding the full story ---- */
+  .lede {
+    font-size: 1rem;
+    line-height: 1.7;
+  }
+  .tray {
+    /* lets the tray animate to its natural height (supporting browsers; others just open instantly) */
+    interpolate-size: allow-keywords;
+  }
+  .tray-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.85rem;
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    border-radius: 99px;
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+    transition: background-color 0.2s, border-color 0.2s;
+  }
+  .tray-toggle::-webkit-details-marker {
+    display: none;
+  }
+  .tray-toggle:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
+  .tray-toggle svg {
+    transition: transform 0.3s var(--ease);
+  }
+  .tray[open] .tray-toggle svg {
+    transform: rotate(180deg);
+  }
+  .t-open,
+  .tray[open] .t-closed {
+    display: none;
+  }
+  .tray[open] .t-open {
+    display: inline;
+  }
+  .tray::details-content {
+    block-size: 0;
+    overflow: clip;
+    opacity: 0;
+    transition: block-size 0.5s var(--ease), opacity 0.4s ease, content-visibility 0.5s allow-discrete;
+  }
+  .tray[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+  .tray-body {
+    margin-top: 1rem;
+    padding: 1.4rem 1.4rem 1.5rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background:
+      radial-gradient(90% 60% at 0% 0%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%),
+      var(--bg-elev);
+  }
+  /* the marker behind headline terms sweeps in again each time the tray opens */
+  .tray:not([open]) :global(.attn) {
+    background-size: 0% 100%;
+    transition: none;
+  }
+
+  /* Story: each About paragraph with a small label (Now / Research / Next) on a thin timeline. */
+  .story {
+    display: grid;
+    gap: 1.4rem;
+  }
+  .beat {
+    position: relative;
+    display: grid;
+    grid-template-columns: 6.2rem minmax(0, 1fr);
+    gap: 1.2rem;
+  }
+  /* the line linking the labels runs down to the next one */
+  .beat:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: 3px;
+    top: 1.15rem;
+    bottom: -1.4rem;
+    width: 1px;
+    background: linear-gradient(var(--line-strong), color-mix(in srgb, var(--line-strong) 30%, transparent));
+  }
+  .beat-k {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    height: 1.7em;
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  .beat-k i {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
+    background: var(--bg);
+  }
+  .beat.now .beat-k {
+    color: var(--accent);
+  }
+  .beat.now .beat-k i {
+    background: var(--accent);
+  }
+  .beat:hover .beat-k {
     color: var(--text);
+  }
+  .beat.now:hover .beat-k {
+    color: var(--accent);
   }
   .mini-head {
     margin-top: 0.8rem;
@@ -213,27 +390,87 @@ const ckpts = [
     color: var(--text-3);
   }
 
+  /* Skills: four tiles in the project-tile style, each in its own colour (--k). */
   .skills {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1px;
+    gap: 1rem;
     margin-top: clamp(3rem, 6vw, 4.5rem);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--line);
-    overflow: hidden;
   }
   .skill {
-    padding: 1.3rem 1.4rem 1.5rem;
-    background: var(--bg-elev);
+    padding: 1.3rem 1.3rem 1.4rem;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--k) 22%, var(--line));
+    border-radius: var(--radius);
+    background:
+      radial-gradient(120% 60% at 0% 0%, color-mix(in srgb, var(--k) 12%, transparent), transparent 60%),
+      var(--bg-elev);
+    transition: border-color 0.25s, transform 0.25s var(--ease), box-shadow 0.25s;
+  }
+  /* glowing top edge, as on the project tiles */
+  .skill::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 2px;
+    background: linear-gradient(90deg, var(--k), color-mix(in srgb, var(--k) 15%, transparent));
+    box-shadow: 0 0 14px var(--k);
+    opacity: 0.85;
+  }
+  .skill:hover {
+    border-color: color-mix(in srgb, var(--k) 55%, transparent);
+    transform: translateY(-3px);
+    box-shadow: var(--shadow), 0 14px 40px -18px color-mix(in srgb, var(--k) 55%, transparent);
   }
   .skill .mini-head {
+    display: flex;
+    align-items: center;
     margin-top: 0;
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.9rem;
+  }
+  .skill .count {
+    margin-left: auto;
+    padding: 0.05rem 0.45rem;
+    border: 1px solid color-mix(in srgb, var(--k) 30%, transparent);
+    border-radius: 99px;
+    color: var(--k);
+    letter-spacing: 0;
+  }
+  .skill ul {
+    display: grid;
+    gap: 0.45rem;
   }
   .skill li {
-    padding: 0.18rem 0;
-    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-size: 0.93rem;
+  }
+  /* logo badge: a small tinted square; fills with the tile colour on hover */
+  .ico {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 7px;
+    border: 1px solid color-mix(in srgb, var(--k) 25%, transparent);
+    background: color-mix(in srgb, var(--k) 10%, var(--bg-elev));
+    color: var(--k);
+    transition: background-color 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s;
+  }
+  .ico .mask {
+    width: 16px;
+    height: 16px;
+    background: currentColor;
+    mask: var(--mask) center / contain no-repeat;
+  }
+  .ico i {
+    width: 6px;
+    height: 6px;
+    border-radius: 2px;
+    background: currentColor;
+    transform: rotate(45deg);
   }
 
   /* ---- interests: embedding-space neighbours ---- */
@@ -280,7 +517,7 @@ const ckpts = [
     z-index: 0;
     pointer-events: none;
     opacity: 0;
-    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%);
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--k, var(--accent)) 14%, transparent), transparent 70%);
     transition: opacity 0.3s;
   }
   .facts:hover::before,
@@ -454,45 +691,37 @@ const ckpts = [
     font-variant-numeric: tabular-nums;
   }
 
-  /* ---- skills: spotlight cells, staggered rows, prompt on hover ---- */
+  /* ---- skills: spotlight tiles, staggered rows ---- */
   .skill {
     position: relative;
   }
   .skill .idx {
     margin-right: 0.35rem;
-    color: var(--accent);
+    color: var(--k);
   }
   .skill li {
-    position: relative;
-    padding-left: 0;
     cursor: default;
-    transition: transform 0.25s var(--ease), color 0.2s, opacity 0.5s var(--ease) calc(0.25s + var(--g) * 0.1s + var(--n) * 0.045s), translate 0.5s var(--ease) calc(0.25s + var(--g) * 0.1s + var(--n) * 0.045s);
+    transition: color 0.2s, opacity 0.5s var(--ease) calc(0.25s + var(--g) * 0.1s + var(--n) * 0.045s), translate 0.5s var(--ease) calc(0.25s + var(--g) * 0.1s + var(--n) * 0.045s);
   }
   :global(.js) .skills:not(:global(.is-in)) .skill li {
     opacity: 0;
     translate: 0 6px;
   }
-  .skill li::before {
-    content: '>';
-    position: absolute;
-    left: -0.9rem;
-    font-family: var(--font-mono);
-    font-size: 0.8rem;
-    line-height: 1.9;
-    color: var(--accent);
-    opacity: 0;
-    transition: opacity 0.2s, left 0.25s var(--ease);
-  }
   .skill li:hover {
-    transform: translateX(0.9rem);
-    color: var(--accent);
+    color: var(--k);
   }
-  .skill li:hover::before {
-    opacity: 1;
-    left: -0.9rem;
+  .skill li:hover .ico {
+    background: var(--k);
+    border-color: var(--k);
+    color: var(--bg-elev);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--k) 60%, transparent);
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .tray::details-content,
+    .tray-toggle svg {
+      transition: none;
+    }
     .m-bar i,
     .ckpts::before,
     .ckpts li,
@@ -507,12 +736,27 @@ const ckpts = [
     .live { animation: none; }
   }
 
+  @media (max-width: 560px) {
+    /* phones: the label sits above its paragraph instead of beside it */
+    .beat {
+      grid-template-columns: 1fr;
+      gap: 0.35rem;
+    }
+    .beat:not(:last-child)::before {
+      display: none;
+    }
+  }
   @media (max-width: 900px) {
     .about-grid {
       grid-template-columns: 1fr;
     }
     .skills {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 520px) {
+    .skills {
+      grid-template-columns: 1fr;
     }
   }
 </style>
