@@ -418,10 +418,13 @@ const tricosmos: Figure = {
 
 /* ------------------------------------------------------------------ */
 /* 0b. WALDO — one-shot, exemplar-conditioned instance detection       */
-/*     A cluttered shelf of look-alike products (as in InsDet). The     */
-/*     exemplar is one photo from another angle; the head compares      */
-/*     every scene patch with it, boxes the item, and a separate        */
-/*     presence head decides whether the item is there at all.          */
+/*     A "find the one" search through three kinds of scene:            */
+/*     a cluttered shelf of look-alike products (InsDet; the exemplar   */
+/*     is one photo from another angle), and the aerial car-park and    */
+/*     aircraft-bay benchmark (the exemplar is cropped from the scene). */
+/*     The head compares every scene patch with the exemplar, boxes the */
+/*     best match, and a separate presence head decides whether the     */
+/*     object is there at all.                                          */
 /* ------------------------------------------------------------------ */
 type ItemKind = 'can' | 'jar' | 'bottle';
 type ItemMark = 'band' | 'dot' | undefined;
@@ -430,27 +433,20 @@ type ShelfItem = { x: number; base: number; kind: ItemKind; col: 'c2' | 'c3' | '
 const SHELF_TOP = 88;
 const SHELF_BOT = 166;
 const shelfItems: ShelfItem[] = [
-  { x: 110, base: SHELF_TOP, kind: 'can', col: 'c2' }, // 0 look-alike of query A (no band)
+  { x: 110, base: SHELF_TOP, kind: 'can', col: 'c2' }, // 0 look-alike of the can (no band)
   { x: 136, base: SHELF_TOP, kind: 'bottle', col: 'c4' },
-  { x: 162, base: SHELF_TOP, kind: 'can', col: 'c2', mark: 'band' }, // 2 query A
-  { x: 190, base: SHELF_TOP, kind: 'jar', col: 'c3' }, // 3 look-alike of query B (no band)
+  { x: 162, base: SHELF_TOP, kind: 'can', col: 'c2', mark: 'band' }, // 2 the queried can
+  { x: 190, base: SHELF_TOP, kind: 'jar', col: 'c3' },
   { x: 220, base: SHELF_TOP, kind: 'can', col: 'mute' },
   { x: 248, base: SHELF_TOP, kind: 'bottle', col: 'c4', mark: 'dot' },
-  { x: 278, base: SHELF_TOP, kind: 'can', col: 'c2', mark: 'dot' }, // 6 look-alike of query A
-  { x: 112, base: SHELF_BOT, kind: 'jar', col: 'c3', mark: 'dot' }, // 7 look-alike of query B
+  { x: 278, base: SHELF_TOP, kind: 'can', col: 'c2', mark: 'dot' }, // 6 look-alike of the can
+  { x: 112, base: SHELF_BOT, kind: 'jar', col: 'c3', mark: 'dot' },
   { x: 140, base: SHELF_BOT, kind: 'can', col: 'accent' },
   { x: 168, base: SHELF_BOT, kind: 'bottle', col: 'c2' },
-  { x: 198, base: SHELF_BOT, kind: 'jar', col: 'c3', mark: 'band' }, // 10 query B
+  { x: 198, base: SHELF_BOT, kind: 'jar', col: 'c3', mark: 'band' },
   { x: 228, base: SHELF_BOT, kind: 'can', col: 'mute' },
-  { x: 256, base: SHELF_BOT, kind: 'bottle', col: 'accent', mark: 'band' }, // 12 look-alike of query C
+  { x: 256, base: SHELF_BOT, kind: 'bottle', col: 'accent', mark: 'band' }, // 12 look-alike of the absent bottle
   { x: 286, base: SHELF_BOT, kind: 'can', col: 'c4' },
-];
-
-/** Three queries: two items that are on the shelf, one that is not (a look-alike is). */
-const waldoQs: { ex: ShelfItem; target: number; top: number; p: number; sims: Record<number, number> }[] = [
-  { ex: shelfItems[2], target: 2, top: 2, p: 0.93, sims: { 2: 0.95, 0: 0.55, 6: 0.5, 9: 0.22 } },
-  { ex: shelfItems[10], target: 10, top: 10, p: 0.88, sims: { 10: 0.92, 3: 0.52, 7: 0.48 } },
-  { ex: { x: 0, base: 0, kind: 'bottle', col: 'accent', mark: 'dot' }, target: -1, top: 12, p: 0.11, sims: { 12: 0.5, 8: 0.2, 5: 0.24 } },
 ];
 
 function itemBox(it: ShelfItem, s = 1): [number, number, number, number] {
@@ -502,51 +498,241 @@ function drawItem(g: G, it: ShelfItem, x: number, base: number, s: number, p: Pa
   }
 }
 
+/* aerial scenes: cars seen from above, aircraft in their bays */
+type CarCol = 'c2' | 'c3' | 'c4' | 'mute' | 'ink';
+type CarSpec = { x: number; y: number; col: CarCol; mark?: 'stripes' | 'rack' };
+type PlaneSpec = { x: number; y: number; tail: 'c2' | 'c4' | 'accent'; stripe?: boolean };
+
+const carColor = (c: CarCol, p: Pal) => (c === 'ink' ? rgba(p.ink, 0.75) : c === 'mute' ? p.mute : p[c]);
+
+function drawCar(g: G, x: number, y: number, s: number, color: string, mark: CarSpec['mark'], p: Pal) {
+  rr(g, x - 5.5 * s, y - 10 * s, 11 * s, 20 * s, 3 * s);
+  g.fillStyle = color;
+  g.fill();
+  g.fillStyle = rgba(p.bg, 0.75);
+  rr(g, x - 4.3 * s, y - 6.5 * s, 8.6 * s, 3.6 * s, 1 * s); // windscreen
+  g.fill();
+  rr(g, x - 4.3 * s, y + 4.6 * s, 8.6 * s, 2.6 * s, 1 * s); // rear window
+  g.fill();
+  if (mark === 'stripes') {
+    g.fillStyle = p.accent;
+    g.fillRect(x - 2.4 * s, y - 10 * s, 1.5 * s, 20 * s);
+    g.fillRect(x + 0.9 * s, y - 10 * s, 1.5 * s, 20 * s);
+  } else if (mark === 'rack') {
+    g.fillStyle = rgba(p.ink, 0.8);
+    rr(g, x - 3.5 * s, y - 2.5 * s, 7 * s, 6 * s, 1 * s);
+    g.fill();
+  }
+}
+
+function drawPlane(g: G, x: number, y: number, s: number, tail: string, stripe: boolean, p: Pal) {
+  g.fillStyle = rgba(p.ink, 0.78);
+  // wings
+  g.beginPath();
+  g.moveTo(x - 2.5 * s, y - 4 * s);
+  g.lineTo(x - 22 * s, y + 5 * s);
+  g.lineTo(x - 22 * s, y + 8 * s);
+  g.lineTo(x - 2.5 * s, y + 4 * s);
+  g.lineTo(x + 2.5 * s, y + 4 * s);
+  g.lineTo(x + 22 * s, y + 8 * s);
+  g.lineTo(x + 22 * s, y + 5 * s);
+  g.lineTo(x + 2.5 * s, y - 4 * s);
+  g.closePath();
+  g.fill();
+  // tailplane
+  g.beginPath();
+  g.moveTo(x - 1.5 * s, y + 14 * s);
+  g.lineTo(x - 9 * s, y + 19 * s);
+  g.lineTo(x + 9 * s, y + 19 * s);
+  g.lineTo(x + 1.5 * s, y + 14 * s);
+  g.closePath();
+  g.fill();
+  // fuselage
+  rr(g, x - 3 * s, y - 20 * s, 6 * s, 41 * s, 3 * s);
+  g.fill();
+  // engines
+  g.fillStyle = rgba(p.mute, 0.9);
+  rr(g, x - 12 * s, y + 1 * s, 3.5 * s, 6 * s, 1.5 * s);
+  g.fill();
+  rr(g, x + 8.5 * s, y + 1 * s, 3.5 * s, 6 * s, 1.5 * s);
+  g.fill();
+  // livery
+  g.fillStyle = tail;
+  rr(g, x - 3 * s, y + 13 * s, 6 * s, 8 * s, 2 * s);
+  g.fill();
+  if (stripe) {
+    g.fillStyle = p.c2;
+    g.fillRect(x - 3 * s, y - 8 * s, 6 * s, 2.5 * s);
+  }
+}
+
+// a dense car park: 3 rows of 8 bays; car 13 (striped) is the one in the crop
+const PARK_ROWS = [42, 84, 140];
+const parkCars: CarSpec[] = (() => {
+  const cols: CarCol[] = ['c4', 'c2', 'mute', 'c4', 'c2', 'ink', 'c4', 'mute', 'mute', 'c3', 'c4', 'c2', 'ink', 'c2', 'c4', 'mute', 'c2', 'ink', 'c4', 'c2', 'mute', 'c3', 'c2', 'c4'];
+  return cols.map((col, i) => ({ x: 106 + (i % 8) * 26, y: PARK_ROWS[Math.floor(i / 8)], col }));
+})();
+parkCars[13].mark = 'stripes';
+parkCars[19].mark = 'rack';
+
+const PLANE_S = 0.9;
+const bayPlanes: PlaneSpec[] = [
+  { x: 130, y: 58, tail: 'c4' },
+  { x: 202, y: 58, tail: 'accent' }, // look-alike: same livery, no stripe
+  { x: 274, y: 58, tail: 'c2' },
+  { x: 130, y: 132, tail: 'accent' }, // look-alike: same livery, no stripe
+  { x: 202, y: 132, tail: 'c4' },
+  { x: 274, y: 132, tail: 'accent', stripe: true }, // the aircraft in the crop
+];
+
+type Box = [number, number, number, number];
+type WaldoScene = {
+  name: string; // dataset label shown on the scene
+  exHead: string;
+  exNote: string;
+  boxes: Box[]; // candidate objects, used for the patch-similarity map and the top box
+  sims: Record<number, number>; // similarity of each object to the exemplar (others ~ background)
+  top: number; // index of the best-matching object
+  absent: boolean;
+  p: number; // presence score
+  foot: string;
+  drawBg: (g: G, p: Pal) => void;
+  drawEx: (g: G, p: Pal) => void;
+};
+
+const shelfBg = (g: G, p: Pal) => {
+  g.fillStyle = rgba(p.ink, 0.16);
+  g.fillRect(92, SHELF_TOP, 220, 4);
+  g.fillRect(92, SHELF_BOT, 220, 4);
+  shelfItems.forEach((it) => drawItem(g, it, it.x, it.base, 1, p));
+};
+const shelfEx = (it: ShelfItem) => (g: G, p: Pal) => {
+  g.save();
+  g.translate(45, 57);
+  g.rotate(-0.28);
+  const exS = it.kind === 'bottle' ? 1.05 : it.kind === 'jar' ? 1.6 : 1.45;
+  const [, , , exH] = itemBox(it, exS);
+  drawItem(g, it, 0, exH / 2, exS, p, 3.5);
+  g.restore();
+};
+const shelfBoxes = shelfItems.map((it) => itemBox(it));
+
+const waldoScenes: WaldoScene[] = [
+  {
+    name: 'INSDET · SHELF',
+    exHead: 'EXEMPLAR · 1 PHOTO',
+    exNote: 'another angle',
+    boxes: shelfBoxes,
+    sims: { 2: 0.95, 0: 0.55, 6: 0.5, 9: 0.22 },
+    top: 2,
+    absent: false,
+    p: 0.93,
+    foot: 'look-alike products score lower than the exact item',
+    drawBg: shelfBg,
+    drawEx: shelfEx(shelfItems[2]),
+  },
+  {
+    name: 'AERIAL · CAR PARK',
+    exHead: 'EXEMPLAR · 1 CROP',
+    exNote: 'cut from the scene',
+    boxes: parkCars.map((c) => [c.x - 6, c.y - 11, 12, 22] as Box),
+    sims: Object.fromEntries(parkCars.map((c, i) => [i, i === 13 ? 0.93 : c.col === 'c2' ? 0.55 : 0.3])),
+    top: 13,
+    absent: false,
+    p: 0.9,
+    foot: 'from above, every car looks alike; the crop picks one',
+    drawBg: (g, p) => {
+      g.fillStyle = rgba(p.ink, 0.03);
+      g.fillRect(92, 108, 220, 12); // driving lane
+      g.strokeStyle = rgba(p.ink, 0.28);
+      PARK_ROWS.forEach((y) => {
+        for (let i = 0; i <= 8; i++) line(g, 93 + i * 26, y - 13, 93 + i * 26, y + 13);
+      });
+      g.strokeStyle = rgba(p.c2, 0.5);
+      g.setLineDash([4, 3]);
+      line(g, 92, 114, 312, 114);
+      g.setLineDash([]);
+      parkCars.forEach((c) => drawCar(g, c.x, c.y, 1, carColor(c.col, p), c.mark, p));
+    },
+    drawEx: (g, p) => drawCar(g, 45, 57, 2.6, p.c2, 'stripes', p),
+  },
+  {
+    name: 'AERIAL · AIRCRAFT BAYS',
+    exHead: 'EXEMPLAR · 1 CROP',
+    exNote: 'cut from the scene',
+    boxes: bayPlanes.map((pl) => [pl.x - 21, pl.y - 19, 42, 38] as Box),
+    sims: { 5: 0.92, 1: 0.6, 3: 0.58, 0: 0.32, 2: 0.3, 4: 0.33 },
+    top: 5,
+    absent: false,
+    p: 0.86,
+    foot: 'three aircraft share a livery; only one has the stripe',
+    drawBg: (g, p) => {
+      g.fillStyle = rgba(p.ink, 0.04);
+      g.fillRect(92, 12, 220, 162);
+      g.strokeStyle = rgba(p.ink, 0.25);
+      g.setLineDash([3, 2.5]);
+      bayPlanes.forEach((pl) => g.strokeRect(pl.x - 30, pl.y - 26, 60, 52));
+      g.setLineDash([]);
+      g.strokeStyle = rgba(p.c2, 0.6);
+      g.setLineDash([4, 3]);
+      line(g, 92, 95, 312, 95); // taxi line
+      g.setLineDash([]);
+      bayPlanes.forEach((pl) => drawPlane(g, pl.x, pl.y, PLANE_S, p[pl.tail], !!pl.stripe, p));
+    },
+    drawEx: (g, p) => drawPlane(g, 45, 56, 1.25, p.accent, true, p),
+  },
+  {
+    name: 'INSDET · SHELF',
+    exHead: 'EXEMPLAR · 1 PHOTO',
+    exNote: 'another angle',
+    boxes: shelfBoxes,
+    sims: { 12: 0.5, 8: 0.2, 5: 0.24 },
+    top: 12,
+    absent: true,
+    p: 0.11,
+    foot: 'a look-alike scores high, but the presence head says absent',
+    drawBg: shelfBg,
+    drawEx: shelfEx({ x: 0, base: 0, kind: 'bottle', col: 'accent', mark: 'dot' }),
+  },
+];
+
+const WALDO_Q = 6;
 const waldo: Figure = {
-  period: 18,
+  period: WALDO_Q * waldoScenes.length,
   still: 4.8,
   draw(g, t, p) {
-    const P = 18;
+    const P = WALDO_Q * waldoScenes.length;
     const T = t % P;
-    const qi = Math.floor(T / 6);
-    const q = waldoQs[qi];
-    const s = T % 6;
-    const a = env(s, 6, 0.3, 0.4);
+    const qi = Math.floor(T / WALDO_Q);
+    const q = waldoScenes[qi];
+    const s = T % WALDO_Q;
+    const a = env(s, WALDO_Q, 0.3, 0.4);
     g.globalAlpha = a;
-    const absent = q.target < 0;
+    const absent = q.absent;
 
-    // exemplar: one studio photo, from another angle
-    txt(g, 'EXEMPLAR · 1 PHOTO', 10, 16, p.mute, 6);
+    // exemplar
+    txt(g, q.exHead, 10, 16, p.mute, 6);
     rr(g, 10, 22, 70, 70, 6);
     g.fillStyle = rgba(p.ink, 0.04);
     g.fill();
     g.strokeStyle = rgba(p.accent, 0.7);
     g.stroke();
-    g.save();
-    g.translate(45, 57);
-    g.rotate(-0.28);
-    const exS = q.ex.kind === 'bottle' ? 1.05 : q.ex.kind === 'jar' ? 1.6 : 1.45;
-    const [, , , exH] = itemBox(q.ex, exS);
-    drawItem(g, q.ex, 0, exH / 2, exS, p, 3.5);
-    g.restore();
-    txt(g, 'another angle', 45, 88, p.mute, 5.5, { align: 'center' });
+    q.drawEx(g, p);
+    txt(g, q.exNote, 45, 88, p.mute, 5.5, { align: 'center' });
 
     txt(g, 'frozen features', 10, 105, p.mute, 6);
     tag(g, 'DINOv3', 10, 117, rgba(p.c4, 0.85), p.bg, 6);
     tag(g, 'V-JEPA 2.1', 10, 130, rgba(p.c3, 0.85), p.bg, 6);
     txt(g, '+ 3.3M-param head', 10, 142, p.mute, 5.5);
 
-    // shelf scene
+    // scene
     const SX = 92, SY = 12, SW = 220, SH = 162;
     g.save();
     rr(g, SX, SY, SW, SH, 6);
     g.clip();
     g.fillStyle = rgba(p.ink, 0.04);
     g.fillRect(SX, SY, SW, SH);
-    g.fillStyle = rgba(p.ink, 0.16);
-    g.fillRect(SX, SHELF_TOP, SW, 4);
-    g.fillRect(SX, SHELF_BOT, SW, 4);
-    shelfItems.forEach((it) => drawItem(g, it, it.x, it.base, 1, p));
+    q.drawBg(g, p);
 
     // 1 · dense correlation: every patch of the scene compared with the exemplar
     const COLS = 20, ROWS = 15, cw = SW / COLS, ch = SH / ROWS;
@@ -556,8 +742,7 @@ const waldo: Figure = {
       for (let c = 0; c < COLS; c++) {
         const cx = SX + (c + 0.5) * cw, cy = SY + (r + 0.5) * ch;
         let h = 0.03 + noise() * 0.07;
-        shelfItems.forEach((it, k) => {
-          const [bx, by, bw, bh] = itemBox(it);
+        q.boxes.forEach(([bx, by, bw, bh], k) => {
           if (q.sims[k] && cx > bx - 2 && cx < bx + bw + 2 && cy > by - 2 && cy < by + bh + 2) h = Math.max(h, q.sims[k]);
         });
         const wipe = cl(heatU * (COLS + 4) - c);
@@ -571,27 +756,33 @@ const waldo: Figure = {
     rr(g, SX, SY, SW, SH, 6);
     g.stroke();
 
-    // stage label
-    const stage = s < 2.3 ? '1 · every patch vs. the exemplar' : s < 3.5 ? '2 · box from the best patches' : '3 · presence head';
+    // stage label (top left) and dataset label (top right)
+    const stage = (s < 2.3 ? '1 · every patch vs. the exemplar' : s < 3.5 ? '2 · box from the best patches' : '3 · presence head').toUpperCase();
     g.font = `600 5.5px ${MONO}`;
-    rr(g, SX + 4, SY + 3, g.measureText(stage.toUpperCase()).width + 8, 11, 3);
+    rr(g, SX + 4, SY + 3, g.measureText(stage).width + 8, 11, 3);
     g.fillStyle = rgba(p.bg, 0.85);
     g.fill();
-    txt(g, stage.toUpperCase(), SX + 8, SY + 11, p.mute, 5.5, { weight: 600 });
+    txt(g, stage, SX + 8, SY + 11, p.mute, 5.5, { weight: 600 });
+    g.font = `600 5.5px ${MONO}`;
+    const nw = g.measureText(q.name).width + 8;
+    rr(g, SX + SW - 4 - nw, SY + 3, nw, 11, 3);
+    g.fillStyle = rgba(p.bg, 0.85);
+    g.fill();
+    txt(g, q.name, SX + SW - 8, SY + 11, p.ink, 5.5, { align: 'right', weight: 600 });
 
-    // 2 · top box (on the target, or on the look-alike when the item is absent)
+    // 2 · top box (on the target, or on the look-alike when the object is absent)
     const bu = seg(s, 2.4, 2.9);
     const decided = seg(s, 4.4, 4.8);
     if (bu > 0) {
-      const [bx, by, bw, bh] = itemBox(shelfItems[q.top]);
+      const [bx, by, bw, bh] = q.boxes[q.top];
       g.globalAlpha = a * bu * (absent ? 1 - decided : 1);
       g.strokeStyle = absent ? p.c2 : p.accent;
       g.lineWidth = 1.6;
       if (absent) g.setLineDash([2.5, 2]);
-      g.strokeRect(bx - 3, by - 5, bw + 6, bh + 7);
+      g.strokeRect(bx - 3, by - 3, bw + 6, bh + 6);
       g.setLineDash([]);
       g.lineWidth = 1;
-      tag(g, absent ? 'top box: look-alike' : 'top box', bx - 3, by - 7, absent ? p.c2 : p.accent, p.bg, 5.5);
+      tag(g, absent ? 'top box: look-alike' : 'top box', bx - 3, by - 5, absent ? p.c2 : p.accent, p.bg, 5.5);
       g.globalAlpha = a;
     }
 
@@ -613,7 +804,7 @@ const waldo: Figure = {
       g.fillStyle = absent ? rgba(p.c2, 0.2) : rgba(p.accent, 0.2);
       g.fill();
       txt(g, absent ? 'NOT IN SCENE' : 'FOUND', 45, 179.5, absent ? p.c2 : p.accent, 6.5, { align: 'center', weight: 700 });
-      txt(g, absent ? 'a look-alike scores high, but the presence head says absent' : 'look-alike products score lower than the exact item', SX, 189, p.mute, 6);
+      txt(g, q.foot, SX, 189, p.mute, 6);
     }
     g.globalAlpha = 1;
   },

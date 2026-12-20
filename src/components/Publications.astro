@@ -10,10 +10,14 @@ const types = ['All', 'Journal', 'Conference', 'Workshop', 'Preprint'] as const;
 const count = (t: string) => (t === 'All' ? earlier.length : earlier.filter((p) => p.status === t).length);
 const scholarLink = socials.find((s) => s.key === 'scholar')!;
 const rg = socials.find((s) => s.key === 'researchgate')!;
-const position = (p: Publication) => {
+// 'First author' / 'Joint first author' (paper marks the first N authors as equal) / undefined
+const lead = (p: Publication) => {
   const i = p.authors.indexOf(ME);
-  return i === 0 ? 'First author' : `Author ${i + 1} of ${p.authors.length}`;
+  if (i === 0 && !(p.equal && p.equal > 1)) return 'First author';
+  if (i >= 0 && p.equal && i < p.equal) return 'Joint first author';
+  return undefined;
 };
+const position = (p: Publication) => lead(p) ?? `Author ${p.authors.indexOf(ME) + 1} of ${p.authors.length}`;
 ---
 
 <section class="section" id="research">
@@ -62,10 +66,12 @@ const position = (p: Publication) => {
                 {p.authors.map((a, i) => (
                   <>
                     {a === ME ? <strong>{a}</strong> : a}
+                    {p.equal && i < p.equal ? '*' : ''}
                     {i < p.authors.length - 1 ? ', ' : ''}
                   </>
                 ))}
               </p>
+              {p.equal && p.equal > 1 && <p class="pub-equal">* Equal contribution</p>}
               <div class="pub-links">
                 {p.links.map((l) => (
                   <a class="btn btn-sm btn-primary" href={l.href} target="_blank" rel="noopener">
@@ -113,7 +119,7 @@ const position = (p: Publication) => {
             <div class="pub-meta">
               <span class="pub-year">{p.year ?? '—'}</span>
               <span class:list={['badge', p.status.toLowerCase()]}>{p.status}</span>
-              {p.authors[0] === ME && <span class="badge first">First author</span>}
+              {lead(p) && <span class="badge first">{lead(p)}</span>}
               {p.citations && <span class="cites mono">{p.citations} citations</span>}
             </div>
             <div class="pub-body">
@@ -123,10 +129,12 @@ const position = (p: Publication) => {
                 {p.authors.map((a, i) => (
                   <>
                     {a === ME ? <strong>{a}</strong> : a}
+                    {p.equal && i < p.equal ? '*' : ''}
                     {i < p.authors.length - 1 ? ', ' : ''}
                   </>
                 ))}
               </p>
+              {p.equal && p.equal > 1 && <p class="pub-equal">* Equal contribution</p>}
               <p class="pub-venue">{p.venue}</p>
               <div class="pub-links">
                 {p.links.map((l) => (
@@ -383,6 +391,11 @@ const position = (p: Publication) => {
     font-family: var(--font-serif);
     font-size: 1.9rem;
     line-height: 1;
+    color: var(--text-2);
+  }
+  .pub-equal {
+    margin: -0.25rem 0 0.5rem;
+    font-size: 0.78rem;
     color: var(--text-2);
   }
   .badge {

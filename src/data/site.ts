@@ -316,7 +316,7 @@ export const publications: Publication[] = [
     topic: 'Vision',
     summary:
       'From one photo of an object, find that exact instance in a cluttered scene, or say it isn’t there, with no per-object training. A small head on frozen features compares DINOv3 with the V-JEPA 2.1 video world model; joining the two gives a modest gain in localisation.',
-    figure: { kind: 'waldo', caption: 'Given one photo of an object taken from another angle, WALDO matches it against every patch of a cluttered shelf, boxes that exact item among look-alikes, and a separate presence score says whether it is there at all.' },
+    figure: { kind: 'waldo', caption: 'Given one view of an object, WALDO matches it against every patch of the scene and boxes that exact one among look-alikes: a product on a cluttered shelf (InsDet), a car in a dense car park, an aircraft in its bay. A separate presence score says whether it is there at all.' },
     links: [{ label: 'arXiv', href: 'https://arxiv.org/abs/2608.28216' }],
   },
   {
