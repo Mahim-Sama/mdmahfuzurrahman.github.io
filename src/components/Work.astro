@@ -1,7 +1,7 @@
 ---
 import Icon from './Icon.astro';
 import Rich from './Rich.astro';
-import { featured, projects } from '../data/site';
+import { hfWorks, projects } from '../data/site';
 
 interface Props {
   downloads: number;
@@ -10,7 +10,6 @@ const { downloads } = Astro.props;
 
 const kinds = [
   { key: 'all', label: 'All' },
-  { key: 'model', label: 'Models' },
   { key: 'research', label: 'Research code' },
   { key: 'tool', label: 'Tools' },
   { key: 'learning', label: 'Learning' },
@@ -27,67 +26,78 @@ const sensors = ['RGB', 'Thermal', 'LiDAR'];
       <h2 class="h-display">What I have <em>built</em>.</h2>
     </div>
 
-    <!-- Featured: TriCosmos -->
-    <article class="feature card" data-reveal>
-      <div class="feature-copy">
-        <p class="kicker mono">{featured.kicker} · {downloads.toLocaleString('en-US')} downloads / 30 days</p>
-        <h3 class="feature-title">{featured.title}</h3>
-        <p class="feature-sub"><Rich text={featured.subtitle} /></p>
-        <p class="feature-body"><Rich text={featured.body} /></p>
-
-        <dl class="facts">
-          {
-            featured.facts.map((f) => (
-              <div>
-                <dt>{f.k}</dt>
-                <dd>{f.v}</dd>
-              </div>
-            ))
-          }
-        </dl>
-
-        <div class="feature-links">
-          {
-            featured.links.map((l, i) => (
-              <a class:list={['btn btn-sm', { 'btn-primary': i === 0 }]} href={l.href} target="_blank" rel="noopener">
-                {l.label} <Icon name="arrow" size={14} />
-              </a>
-            ))
-          }
-        </div>
-      </div>
-
-      <!-- Diagram: 5 observed frames → 20 forecast frames, for each sensor -->
-      <figure class="horizon" aria-label="Diagram: TriCosmos observes 5 frames from each of three sensors and forecasts the next 20.">
-        <div class="horizon-head mono">
-          <span><i class="key obs"></i>observed · 5 frames</span>
-          <span><i class="key pred"></i>forecast · 20 frames</span>
-        </div>
+    <!-- Hugging Face: every model as a large animated card -->
+    <div class="proj-bar first" data-reveal>
+      <h3 class="proj-title">On Hugging Face</h3>
+    </div>
+      <div class="features rail-wide" data-rail="Hugging Face models" tabindex="0" role="region" aria-label="Hugging Face models, scrolls sideways">
         {
-          sensors.map((s, si) => (
-            <div class="lane" style={`--lane:${si}`}>
-              <span class="lane-label mono">{s}</span>
-              <div class="cells">
-                {Array.from({ length: 25 }, (_, i) => (
-                  <i class:list={[i < 5 ? 'obs' : 'pred']} style={`--i:${i}`} />
-                ))}
+          hfWorks.map((m) => (
+            <article class="feature card" data-reveal>
+              <div class="feature-copy">
+                <p class="kicker mono">
+                  {m.kicker}
+                  {m.showDownloads && ` · ${downloads.toLocaleString('en-US')} downloads / 30 days`}
+                </p>
+                <h4 class="feature-title">{m.title}</h4>
+                <p class="feature-sub"><Rich text={m.subtitle} /></p>
+                <p class="feature-body"><Rich text={m.body} /></p>
+                <dl class="facts">
+                  {m.facts.map((f) => (
+                    <div>
+                      <dt>{f.k}</dt>
+                      <dd>{f.v}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <div class="feature-links">
+                  {m.links.map((l, i) => (
+                    <a class:list={['btn btn-sm', { 'btn-primary': i === 0 }]} href={l.href} target="_blank" rel="noopener">
+                      {l.label} <Icon name="arrow" size={14} />
+                    </a>
+                  ))}
+                </div>
               </div>
-            </div>
+              {m.figure === 'horizon' ? (
+                <figure class="horizon" aria-label="Diagram: TriCosmos observes 5 frames from each of three sensors and forecasts the next 20.">
+                  <div class="horizon-head mono">
+                    <span><i class="key obs"></i>observed · 5 frames</span>
+                    <span><i class="key pred"></i>forecast · 20 frames</span>
+                  </div>
+                  {
+                    sensors.map((s, si) => (
+                      <div class="lane" style={`--lane:${si}`}>
+                        <span class="lane-label mono">{s}</span>
+                        <div class="cells">
+                          {Array.from({ length: 25 }, (_, i) => (
+                            <i class:list={[i < 5 ? 'obs' : 'pred']} style={`--i:${i}`} />
+                          ))}
+                        </div>
+                      </div>
+                    ))
+                  }
+                  <div class="horizon-axis mono" aria-hidden="true">
+                    <span style="left:0">t−0.5</span>
+                    <span class="now" style="left:20%">t=0</span>
+                    <span style="left:60%">t+1.0</span>
+                    <span style="left:100%">t+2.0 s</span>
+                  </div>
+                  <figcaption class="mono">Shown to the model as one video: a 2×2 grid of sensor tiles.</figcaption>
+                </figure>
+              ) : (
+                <figure class="feature-fig">
+                  <canvas data-figure={m.figure.kind} role="img" aria-label={`Animated sketch: ${m.figure.caption}`} />
+                  <figcaption>{m.figure.caption}</figcaption>
+                </figure>
+              )}
+            </article>
           ))
         }
-        <div class="horizon-axis mono" aria-hidden="true">
-          <span style="left:0">t−0.5</span>
-          <span class="now" style="left:20%">t=0</span>
-          <span style="left:60%">t+1.0</span>
-          <span style="left:100%">t+2.0 s</span>
-        </div>
-        <figcaption class="mono">Shown to the model as one video: a 2×2 grid of sensor tiles.</figcaption>
-      </figure>
-    </article>
+      </div>
 
-    <!-- Project grid -->
+    <!-- GitHub projects -->
     <div class="proj-bar" data-reveal>
-      <h3 class="proj-title">More projects</h3>
+      <h3 class="proj-title">Other projects</h3>
       <div class="chips" role="group" aria-label="Filter projects">
         {
           kinds.map((k, i) => (
@@ -99,11 +109,11 @@ const sensors = ['RGB', 'Thermal', 'LiDAR'];
       </div>
     </div>
 
-    <ul class="projects" data-projects data-rail="projects">
+    <ul class="projects rail-wide" data-projects data-rail="projects" tabindex="0" aria-label="Other projects, scrolls sideways">
       {
         projects.map((p) => (
           <li class:list={['project card', `k-${p.kind}`]} data-kind={p.kind} data-reveal>
-            <p class="project-kind mono">{p.kind === 'model' ? 'Model' : p.kind === 'research' ? 'Research code' : p.kind === 'tool' ? 'Tool' : 'Learning'}</p>
+            <p class="project-kind mono">{p.kind === 'research' ? 'Research code' : p.kind === 'tool' ? 'Tool' : 'Learning'}</p>
             <h4>{p.title}</h4>
             <ul class="tags" aria-label="Keywords">
               {p.tags.map((t) => (
@@ -122,13 +132,6 @@ const sensors = ['RGB', 'Thermal', 'LiDAR'];
         ))
       }
     </ul>
-
-    <p class="more" data-reveal>
-      Everything else lives on{' '}
-      <a href="https://github.com/Mahim-Sama" target="_blank" rel="noopener">GitHub</a>,{' '}
-      <a href="https://huggingface.co/Miham-Sama" target="_blank" rel="noopener">Hugging Face</a>{' '}
-      and <a href="https://www.kaggle.com/mahfuzurmahimrahman/models" target="_blank" rel="noopener">Kaggle</a>.
-    </p>
   </div>
 </section>
 
@@ -201,6 +204,29 @@ const sensors = ['RGB', 'Thermal', 'LiDAR'];
     flex-wrap: wrap;
     gap: 0.5rem;
     margin-top: 1.5rem;
+  }
+
+  .features {
+    --card: 94%;
+  }
+  .feature-fig {
+    position: relative;
+    align-self: center;
+    margin: 0;
+  }
+  .feature-fig canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg-sunk);
+  }
+  .feature-fig figcaption {
+    margin-top: 0.6rem;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: var(--text-3);
   }
 
   /* forecast-horizon diagram */
@@ -339,14 +365,15 @@ const sensors = ['RGB', 'Thermal', 'LiDAR'];
     gap: 1rem;
     margin: clamp(3rem, 6vw, 4.5rem) 0 1.5rem;
   }
+  .proj-bar.first {
+    margin-top: 0;
+  }
   .proj-title {
     font-family: var(--font-serif);
     font-size: 1.9rem;
   }
   .projects {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1rem;
+    --card: 31%;
   }
   .project {
     --k: var(--accent);
@@ -362,9 +389,6 @@ const sensors = ['RGB', 'Thermal', 'LiDAR'];
       radial-gradient(80% 60% at 100% 100%, color-mix(in srgb, var(--k) 6%, transparent), transparent 70%),
       var(--bg-elev);
     transition: border-color 0.25s, transform 0.25s var(--ease), box-shadow 0.25s;
-  }
-  .project.k-model {
-    --k: var(--fig-2);
   }
   .project.k-tool {
     --k: var(--fig-4);
@@ -443,23 +467,17 @@ const sensors = ['RGB', 'Thermal', 'LiDAR'];
     padding-top: 0.8rem;
     border-top: 1px solid var(--line);
   }
-  .more {
-    margin-top: 2rem;
-    color: var(--text-2);
-  }
 
   @media (max-width: 960px) {
     .feature {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start; /* cards in a row share one height; keep their content at the top */
     }
     .projects {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      --card: 46%;
     }
   }
   @media (max-width: 620px) {
-    .projects {
-      grid-template-columns: 1fr;
-    }
     .facts div {
       padding: 0.6rem 0.7rem;
     }
@@ -476,6 +494,15 @@ const sensors = ['RGB', 'Thermal', 'LiDAR'];
     }
     .proj-bar {
       margin: 2.25rem 0 1rem;
+    }
+    /* the animation leads, then the text */
+    .horizon,
+    .feature-fig {
+      order: -1;
+    }
+    .horizon {
+      width: 100%;
+      padding: 1rem;
     }
   }
 </style>

@@ -503,6 +503,54 @@ button {
 .more-btn {
   display: none;
 }
+/* class="rail-wide" keeps the sideways row on larger screens too; --card sets how wide each card is */
+@media (min-width: 681px) {
+  .rail-wide {
+    display: flex;
+    gap: 1rem;
+    padding: 4px 0 1rem;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--accent) 55%, transparent) var(--line);
+  }
+  .rail-wide > * {
+    flex: 0 0 var(--card, 46%);
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+  .rail-wide + .rail-nav:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 0.6rem;
+    color: var(--text-2);
+  }
+  /* the row's own scrollbar does this job here */
+  .rail-wide + .rail-nav .rail-bar {
+    display: none;
+  }
+}
+.rail-nav button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.rail-nav button:not(:disabled):hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.rail-nav button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
 @media (max-width: 680px) {
   html {
     scroll-padding-top: 3.5rem;
@@ -583,20 +631,6 @@ button {
     transform-origin: 0 50%;
     transition: transform 0.25s var(--ease);
   }
-  .rail-nav button {
-    display: grid;
-    place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    border: 1px solid var(--line-strong);
-    border-radius: 50%;
-    background: transparent;
-    cursor: pointer;
-  }
-  .rail-nav button:disabled {
-    opacity: 0.35;
-  }
-
   .is-clipped > [data-extra] {
     display: none !important;
   }

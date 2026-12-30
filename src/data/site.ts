@@ -3,7 +3,7 @@
  * Edit the text here — the components only handle layout.
  *
  * Key terms: wrap a phrase in **double stars** to give it a subtle highlight, so readers skimming the page
- * catch it first. Works in the About paragraphs, experience highlights, the featured model and project blurbs.
+ * catch it first. Works in the About paragraphs, experience highlights, the Hugging Face cards and project blurbs.
  * Use a few per paragraph at most — if everything stands out, nothing does.
  */
 
@@ -142,75 +142,105 @@ export const skills = [
 /* Selected work                                                       */
 /* ------------------------------------------------------------------ */
 
-export const featured = {
-  kicker: 'Featured model',
-  title: 'TriCosmos-2.5-predict',
-  subtitle: 'The model I proposed in “Beyond the Camera”: a **driving world model** that forecasts **RGB, thermal and LiDAR depth together**.',
-  body:
-    'Given five observed frames (0.5 s at 10 Hz), it predicts the next twenty (2 s) for all three sensors at once, **in fog, rain, snow and at night**. The trick is to show the three sensors to the model as **one video: a 2×2 grid of sensor tiles**. It is NVIDIA Cosmos-Predict2.5-2B **post-trained with LoRA** on real DSERT-RoLL driving data.',
-  facts: [
-    { k: 'Observed', v: '5 frames' },
-    { k: 'Forecast', v: '20 frames · 2 s' },
-    { k: 'Sensors', v: 'RGB · Thermal · LiDAR' },
-    { k: 'Base', v: 'Cosmos-Predict2.5-2B' },
-  ],
-  links: [
-    { label: 'Paper (arXiv)', href: 'https://arxiv.org/abs/2611.22669' },
-    { label: 'Hugging Face (lab)', href: 'https://huggingface.co/SORALab/TriCosmos-2.5-predict' },
-    { label: 'Hugging Face (mine)', href: 'https://huggingface.co/Miham-Sama/TriCosmos-2.5-predict' },
-    { label: 'Kaggle', href: 'https://www.kaggle.com/models/mahfuzurmahimrahman/tricosmos-2.5-predict' },
-  ],
-  /** Hugging Face model ids whose 30-day downloads are summed at build time. */
-  hfModels: ['Miham-Sama/TriCosmos-2.5-predict', 'SORALab/TriCosmos-2.5-predict'],
-  /** Shown if the Hugging Face API can't be reached during the build. */
-  downloadsFallback: 1400,
+/** Everything on Hugging Face. Each one is a large card with an animation, in the first sideways row under "Built". */
+export type HfWork = {
+  kicker: string;
+  title: string;
+  subtitle: string;
+  body: string;
+  facts: { k: string; v: string }[];
+  links: { label: string; href: string }[];
+  /** Animation from src/scripts/figures.ts, or 'horizon' for the forecast-frames diagram in Work.astro. */
+  figure: 'horizon' | { kind: FigureKind; caption: string };
+  /** Show the 30-day download count (summed from hfDownloads below). */
+  showDownloads?: boolean;
 };
+
+/** Hugging Face model ids whose 30-day downloads are summed at build time, for the hero and the TriCosmos card. */
+export const hfDownloads = {
+  models: ['Miham-Sama/TriCosmos-2.5-predict', 'SORALab/TriCosmos-2.5-predict'],
+  /** Shown if the Hugging Face API can't be reached during the build. */
+  fallback: 1400,
+};
+
+export const hfWorks: HfWork[] = [
+  {
+    kicker: 'World model',
+    title: 'TriCosmos-2.5-predict',
+    subtitle: 'The model I proposed in “Beyond the Camera”: a **driving world model** that forecasts **RGB, thermal and LiDAR depth together**.',
+    body:
+      'Given five observed frames (0.5 s at 10 Hz), it predicts the next twenty (2 s) for all three sensors at once, **in fog, rain, snow and at night**. The trick is to show the three sensors to the model as **one video: a 2×2 grid of sensor tiles**. It is NVIDIA Cosmos-Predict2.5-2B **post-trained with LoRA** on real DSERT-RoLL driving data.',
+    facts: [
+      { k: 'Observed', v: '5 frames' },
+      { k: 'Forecast', v: '20 frames · 2 s' },
+      { k: 'Sensors', v: 'RGB · Thermal · LiDAR' },
+      { k: 'Base', v: 'Cosmos-Predict2.5-2B' },
+    ],
+    links: [
+      { label: 'Paper (arXiv)', href: 'https://arxiv.org/abs/2611.22669' },
+      { label: 'Hugging Face (lab)', href: 'https://huggingface.co/SORALab/TriCosmos-2.5-predict' },
+      { label: 'Hugging Face (mine)', href: 'https://huggingface.co/Miham-Sama/TriCosmos-2.5-predict' },
+      { label: 'Kaggle', href: 'https://www.kaggle.com/models/mahfuzurmahimrahman/tricosmos-2.5-predict' },
+    ],
+    figure: 'horizon',
+    showDownloads: true,
+  },
+  {
+    kicker: 'World model',
+    title: 'Cosmos3-Edge · three sensors',
+    subtitle: 'From half a second of driving, forecasts the next two seconds of **RGB, thermal and LiDAR depth**.',
+    body:
+      'A **full fine-tune** of NVIDIA Cosmos3-Edge on DSERT-RoLL. It beats repeating the last frame on **all six measures**, with mean LiDAR error down from 5.71 m to **4.26 m**. Released with Kishor Datta Gupta.',
+    facts: [
+      { k: 'Observed', v: '5 frames' },
+      { k: 'Forecast', v: '20 frames · 2 s' },
+      { k: 'Sensors', v: 'RGB · Thermal · LiDAR' },
+      { k: 'Base', v: 'Cosmos3-Edge (4B)' },
+    ],
+    links: [{ label: 'Hugging Face', href: 'https://huggingface.co/Miham-Sama/Cosmos3-Edge-DSERT-TriSensor-Forecast' }],
+    figure: { kind: 'cosmosTri', caption: 'Five observed frames, then a 20-frame forecast for three sensors, scored against repeating the last frame.' },
+  },
+  {
+    kicker: 'World model',
+    title: 'Cosmos3-Edge · four sensors',
+    subtitle: 'Adds **4D radar** as a fourth tile beside RGB, thermal and LiDAR.',
+    body:
+      'Camera and thermal forecasts beat repeating the last frame; **radar is still the open problem**. In training, one sensor was blacked out in **20% of clips**, so it can take a missing tile. Released with Kishor Datta Gupta.',
+    facts: [
+      { k: 'Observed', v: '5 frames' },
+      { k: 'Forecast', v: 'Up to 88 frames' },
+      { k: 'Sensors', v: 'RGB · Thermal · LiDAR · Radar' },
+      { k: 'Base', v: 'Cosmos3-Edge (4B)' },
+    ],
+    links: [{ label: 'Hugging Face', href: 'https://huggingface.co/Miham-Sama/Cosmos3-Edge-DSERT-FourSensor-Forecast' }],
+    figure: { kind: 'cosmosFour', caption: 'Radar joins the grid: distance on top, speed below. In training, one sensor is sometimes blacked out.' },
+  },
+  {
+    kicker: 'Action-conditioned world model',
+    title: 'Cosmos3-Edge · four sensors + actions',
+    subtitle: 'Takes **the car’s next movements** as input, then forecasts all four sensors.',
+    body:
+      'Knowing the planned movement **sharpens camera and thermal forecasts** over the video-only version. It follows braking and acceleration only partly, and **turns barely at all**. Released with Kishor Datta Gupta.',
+    facts: [
+      { k: 'Input', v: '5 frames + 92 actions' },
+      { k: 'Forecast', v: 'Up to 88 frames' },
+      { k: 'Sensors', v: 'RGB · Thermal · LiDAR · Radar' },
+      { k: 'Base', v: 'Cosmos3-Edge (4B)' },
+    ],
+    links: [{ label: 'Hugging Face', href: 'https://huggingface.co/Miham-Sama/Cosmos3-Edge-DSERT-FourSensor-Action-Forecast' }],
+    figure: { kind: 'cosmosAction', caption: 'A planned movement goes in with five real frames. The bars show how much of it appears in the forecast.' },
+  },
+];
 
 export type Project = {
   title: string;
   blurb: string;
   tags: string[];
   links: { label: string; href: string }[];
-  kind: 'model' | 'research' | 'tool' | 'learning';
+  kind: 'research' | 'tool' | 'learning';
 };
 
 export const projects: Project[] = [
-  {
-    title: 'Cosmos3-Edge · three sensors',
-    blurb:
-      'From half a second of driving, forecasts the next two seconds of **RGB, thermal and LiDAR depth**. Beats repeating the last frame on **all six measures**, with mean LiDAR error down from 5.71 m to **4.26 m**. Released with Kishor Datta Gupta.',
-    tags: ['Cosmos3-Edge', 'Fine-tuning', 'DSERT-RoLL', '4B'],
-    links: [{ label: 'Hugging Face', href: 'https://huggingface.co/Miham-Sama/Cosmos3-Edge-DSERT-TriSensor-Forecast' }],
-    kind: 'model',
-  },
-  {
-    title: 'Cosmos3-Edge · four sensors',
-    blurb:
-      'Adds **4D radar** as a fourth tile beside RGB, thermal and LiDAR. Camera and thermal forecasts beat repeating the last frame; **radar is still the open problem**. Released with Kishor Datta Gupta.',
-    tags: ['Cosmos3-Edge', '4D radar', 'DSERT-RoLL', '4B'],
-    links: [{ label: 'Hugging Face', href: 'https://huggingface.co/Miham-Sama/Cosmos3-Edge-DSERT-FourSensor-Forecast' }],
-    kind: 'model',
-  },
-  {
-    title: 'Cosmos3-Edge · four sensors + actions',
-    blurb:
-      'Also takes **the car’s next movements** as input, which sharpens camera and thermal forecasts over the video-only version. It follows braking and acceleration only partly, and **turns barely at all**. Released with Kishor Datta Gupta.',
-    tags: ['Cosmos3-Edge', 'Action-conditioned', '4D radar', '4B'],
-    links: [{ label: 'Hugging Face', href: 'https://huggingface.co/Miham-Sama/Cosmos3-Edge-DSERT-FourSensor-Action-Forecast' }],
-    kind: 'model',
-  },
-  {
-    title: 'PCMDE',
-    blurb:
-      'Scores whether a synthetic image is **physically plausible**, not just on-caption. Detects parts with a detector plus **two VLMs**, checks them against **JSON physics rules**, then asks an **LLM for a verdict**.',
-    tags: ['YOLOv12', 'Grounding DINO + SAM', 'DeepSeek-VL2', 'Pixtral'],
-    links: [
-      { label: 'Live demo', href: 'https://huggingface.co/spaces/Miham-Sama/PCMDE' },
-      { label: 'Code', href: 'https://github.com/Mahim-Sama/PCMDE' },
-      { label: 'Paper', href: 'https://arxiv.org/abs/2511.15204' },
-    ],
-    kind: 'research',
-  },
   {
     title: 'ExamHelper',
     blurb:
@@ -270,6 +300,9 @@ export const projects: Project[] = [
 /* ------------------------------------------------------------------ */
 
 export type FigureKind =
+  | 'cosmosTri'
+  | 'cosmosFour'
+  | 'cosmosAction'
   | 'tricosmos'
   | 'waldo'
   | 'meme'
@@ -345,6 +378,23 @@ export const publications: Publication[] = [
     links: [{ label: 'arXiv', href: 'https://arxiv.org/abs/2608.28216' }],
   },
   {
+    title: 'Beyond Semantic Alignment: Component-Level Physical Plausibility Assessment of Synthetic Images',
+    authors: ['Kishor Datta Gupta', ME, 'Fahad Rahman', 'Marufa Kamal', 'Mohd Ariful Haque'],
+    venue: '6th Workshop on Image/Video/Audio Quality Assessment in Computer Vision, VLM and Diffusion Model (WVAQ), WACV 2027, pp. 1341–1349',
+    year: 2027,
+    status: 'Workshop',
+    topic: 'Multimodal',
+    summary:
+      'PCMDE scores whether a synthetic image is physically possible, not just on-caption: it detects the parts, checks them against physical rules, then has an LLM reason about the type. On 300 aircraft, car and animal images it agrees with the human majority on 95.3%.',
+    figure: { kind: 'pcmde', caption: 'Detect parts, check physical rules, score. An engine above the wing fails.' },
+    links: [
+      { label: 'Workshop', href: 'https://wacv2027-image-quality-workshop.github.io/' },
+      { label: 'Preprint (arXiv)', href: 'https://arxiv.org/abs/2511.15204' },
+      { label: 'Code', href: 'https://github.com/Mahim-Sama/PCMDE' },
+      { label: 'Live demo', href: 'https://huggingface.co/spaces/Miham-Sama/PCMDE' },
+    ],
+  },
+  {
     title: 'BanglaMemeEvidence: A Multimodal Benchmark Dataset for Explanatory Evidence Detection in Bengali Memes',
     authors: ['Fatema Tuj Johora Faria', 'Mukaffi Bin Moin', ME, 'Pronay Debnath', 'Asif Iftekher Fahim', 'Faisal Muhammad Shah'],
     venue: 'ICICV 2026 (accepted)',
@@ -369,22 +419,6 @@ export const publications: Publication[] = [
     links: [
       { label: 'arXiv', href: 'https://arxiv.org/abs/2606.24556' },
       { label: 'Code', href: 'https://github.com/Mahim-Sama/kmswc' },
-    ],
-  },
-  {
-    title: 'Physical Context Based Benchmarking Metrics for Multimodal Synthetic Images',
-    authors: ['Kishor Datta Gupta', 'Marufa Kamal', ME, 'Fahad Rahman', 'Mohd Ariful Haque', 'Sunzida Siddique'],
-    equal: 2,
-    venue: 'arXiv preprint',
-    year: 2025,
-    status: 'Preprint',
-    topic: 'Multimodal',
-    summary:
-      'PCMDE catches the structural errors that CLIPScore and VQA scores miss: detect components with detectors and VLMs, fuse them by confidence, then have an LLM check physical constraints.',
-    figure: { kind: 'pcmde', caption: 'Detect parts, check physical rules, score. An engine above the fuselage fails.' },
-    links: [
-      { label: 'arXiv', href: 'https://arxiv.org/abs/2511.15204' },
-      { label: 'Code', href: 'https://github.com/Mahim-Sama/PCMDE' },
     ],
   },
   {
@@ -529,6 +563,7 @@ export const shortCoursesRecord = 'docs/deeplearning-ai-completed-courses.pdf';
 /* Activities                                                          */
 /* ------------------------------------------------------------------ */
 
+/** Notes can include links, written as [text](https://...). */
 export const activities = [
   {
     role: 'Organizer',
@@ -540,7 +575,7 @@ export const activities = [
     role: 'Participant',
     event: 'CodeFiesta 2022 · Intra-AUST Programming Contest',
     date: '2022',
-    notes: ['Sponsored by CEFALO, organised by the AUST Programming & Informatics Club'],
+    notes: ['Sponsored by [CEFALO](https://www.cefalo.com/en/), organised by the AUST Programming & Informatics Club'],
     certificate: { image: 'codefiesta-2022', pdf: 'docs/codefiesta-2022.pdf' },
   },
   {
@@ -560,6 +595,8 @@ export const activities = [
     event: 'Bishwo Shahitto Kendro book-reading programme',
     date: '2017',
     notes: ['Class XI, Dhaka Metropolitan'],
+    certificate: { image: 'bisshoshahittokendro_cert', pdf: 'docs/bishwo-shahitto-kendro-2017.pdf' },
+    photo: { image: 'bisshoshahittokendro_photo', alt: 'Receiving the prize on stage at the 2017 award ceremony' },
   },
 ];
 

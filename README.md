@@ -104,7 +104,7 @@ src/
     Hero.astro          ← name, headline, animated background, profile links
     About.astro         ← intro + "Read more" tray, facts card, interests, skills tiles
     Publications.astro  ← papers, each with an animated figure
-    Work.astro          ← featured model (TriCosmos) and project tiles with filters
+    Work.astro          ← Hugging Face cards and GitHub project tiles with filters
     Experience.astro    ← job, highlights with live diagrams, tool tags
     Learning.astro      ← certificates and courses
     Activities.astro    ← activities with image lightbox
@@ -288,7 +288,7 @@ Nearly everything on the page comes from **[`src/data/site.ts`](src/data/site.ts
 | Social links | `socials` |
 | Job and highlights | `experience` |
 | Skills tiles | `skills` (logos are matched by name in `About.astro`) |
-| Featured model (TriCosmos) | `featured` |
+| Hugging Face cards | `hfWorks` (download count: `hfDownloads`) |
 | Project tiles | `projects` |
 | Papers | `publications`. `featured: true` puts a paper at the top; `citations` shows its Scholar count |
 | Citation totals | `scholar` (Google Scholar has no API, so update by hand) |
@@ -296,7 +296,7 @@ Nearly everything on the page comes from **[`src/data/site.ts`](src/data/site.ts
 | Activities | `activities` |
 | Contact form endpoint | `contactEndpoint` |
 
-**Key terms:** wrap a phrase in `**double stars**` in any intro, about, highlight, featured or project text and it
+**Key terms:** wrap a phrase in `**double stars**` in any intro, about, highlight, Hugging Face or project text and it
 is shown highlighted. Keep it to a few per paragraph.
 
 **Files:**
@@ -306,9 +306,9 @@ is shown highlighted. Keep it to a few per paragraph.
 - **Images** go in `src/assets/`. The hero photo is `src/assets/portrait.jpg`; certificates are in `src/assets/certs/`.
 - **Skill logos:** most come from `simple-icons`. Ones it lacks (Kivy) are PNG stencils in `public/logos/`.
 
-**Phones:** add `data-rail="name"` to a list to make it a swipe row on phones, or `data-more="3"` to show its first 3
-items with a "Show all" button. Both live in `src/scripts/phone.ts` and the end of `global.css`; desktop is unaffected.
-Project tiles can be `kind: 'model' | 'research' | 'tool' | 'learning'`.
+**Sideways rows:** add `data-rail="name"` to a list to make it scroll sideways on phones (add `class="rail-wide"` for every screen), or `data-more="3"` to show its first 3
+items with a "Show all" button. Both live in `src/scripts/phone.ts` and the end of `global.css`; without `rail-wide`, desktop is unaffected.
+Hugging Face cards need a `figure`, like the papers. Project tiles can be `kind: 'research' | 'tool' | 'learning'`.
 
 **Research figures:** each paper picks an animation with `figure.kind`. To add one, write a new figure in
 `src/scripts/figures.ts` (a `draw(g, t, palette)` function on a 320×200 canvas) and register it in `FIGURES`.

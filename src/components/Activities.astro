@@ -4,17 +4,24 @@ import Icon from './Icon.astro';
 import { activities } from '../data/site';
 import { url } from '../scripts/url';
 
-const images = import.meta.glob<{ default: ImageMetadata }>('../assets/certs/*.{png,jpg}', { eager: true });
+const images = import.meta.glob<{ default: ImageMetadata }>('../assets/certs/*.{png,jpg,JPG}', { eager: true });
 const find = (name: string) => Object.entries(images).find(([k]) => k.includes(`/${name}.`))![1].default;
 
+// "[text](https://...)" in a note becomes a link: split gives text, label, href, text, ...
+const parts = (note: string) => note.split(/\[([^\]]+)\]\((https?:[^)]+)\)/);
+
+const sizes = async (name: string) => {
+  const src = find(name);
+  const thumb = await getImage({ src, width: 360, format: 'webp', quality: 75 });
+  const full = await getImage({ src, width: 1600, format: 'webp', quality: 85 });
+  return { thumb, full };
+};
 const items = await Promise.all(
-  activities.map(async (a) => {
-    if (!('certificate' in a) || !a.certificate) return { ...a, cert: null };
-    const src = find(a.certificate.image);
-    const thumb = await getImage({ src, width: 360, format: 'webp', quality: 75 });
-    const full = await getImage({ src, width: 1600, format: 'webp', quality: 85 });
-    return { ...a, cert: { thumb, full, pdf: a.certificate.pdf } };
-  }),
+  activities.map(async (a) => ({
+    ...a,
+    cert: 'certificate' in a && a.certificate ? { ...(await sizes(a.certificate.image)), pdf: a.certificate.pdf } : null,
+    pic: 'photo' in a && a.photo ? { ...(await sizes(a.photo.image)), alt: a.photo.alt } : null,
+  })),
 );
 ---
 
@@ -35,14 +42,23 @@ const items = await Promise.all(
               <h3>{a.event}</h3>
               <ul>
                 {a.notes.map((n) => (
-                  <li>{n}</li>
+                  <li>
+                    {parts(n).map((s, i, all) =>
+                      i % 3 === 0 ? s : i % 3 === 1 ? <a href={all[i + 1]} target="_blank" rel="noopener">{s}</a> : null,
+                    )}
+                  </li>
                 ))}
               </ul>
               {a.cert && (
-                <div class="t-cert">
+                <div class:list={['t-cert', { 'has-photo': a.pic }]}>
                   <button type="button" data-lightbox={a.cert.full.src} data-title={a.event} aria-label={`Enlarge certificate: ${a.event}`}>
                     <img src={a.cert.thumb.src} width={a.cert.thumb.attributes.width} height={a.cert.thumb.attributes.height} alt="" loading="lazy" decoding="async" />
                   </button>
+                  {a.pic && (
+                    <button type="button" data-lightbox={a.pic.full.src} data-title={a.pic.alt} aria-label={`Enlarge photo: ${a.pic.alt}`}>
+                      <img src={a.pic.thumb.src} width={a.pic.thumb.attributes.width} height={a.pic.thumb.attributes.height} alt="" loading="lazy" decoding="async" />
+                    </button>
+                  )}
                   <a class="link-arrow" href={url(a.cert.pdf)} target="_blank" rel="noopener">
                     Certificate PDF <Icon name="arrow" />
                   </a>
@@ -137,6 +153,18 @@ const items = await Promise.all(
     width: 100%;
     height: auto;
     transition: transform 0.4s var(--ease);
+  }
+  /* a portrait certificate beside a landscape photo: match their heights */
+  .t-cert.has-photo {
+    flex-wrap: wrap;
+  }
+  .t-cert.has-photo button {
+    width: auto;
+    height: 6.75rem;
+  }
+  .t-cert.has-photo img {
+    width: auto;
+    height: 100%;
   }
   .t-cert button:hover img {
     transform: scale(1.05);

@@ -1,5 +1,5 @@
 /**
- * Animated research figures — one small, looping canvas illustration per paper.
+ * Animated research figures — one small, looping canvas illustration per paper or model.
  *
  * Every figure is a pure function of time `t` (seconds) drawn in a fixed
  * 320×200 design space, so it scales to any size and a "still" frame can be
@@ -1052,7 +1052,7 @@ const pcmde: Figure = {
     const engBad = bad && s > 2.0;
     const pulse = engBad ? 0.6 + 0.4 * Math.sin(t * 8) : 1;
     const boxes: [number, number, number, number, string, boolean][] = [
-      [27, 93, 158, 28, 'fuselage', false],
+      [150, 93, 35, 28, 'head', false],
       [79, 104, 66, 12, 'wing', false],
       [eng.x - 3, eng.y - 3, 40, 18, 'engine', engBad],
       [28, 64, 27, 38, 'tail', false],
@@ -1073,9 +1073,9 @@ const pcmde: Figure = {
     // rules
     txt(g, 'PHYSICS RULES + LLM CHECK', 204, 34, p.mute, 6.5);
     const rules: [string, boolean][] = [
+      ['one head, one tail', true],
       ['engine below wing', !bad],
-      ['wing meets fuselage', true],
-      ['tail at the rear', true],
+      ['engine has a wing', true],
     ];
     rules.forEach(([r, ok], k) => {
       const u = seg(s, 2.0 + k * 0.4, 2.3 + k * 0.4);
@@ -1101,7 +1101,7 @@ const pcmde: Figure = {
     g.fillStyle = bad ? p.bad : p.accent;
     g.fill();
     g.globalAlpha = a * seg(s, 3.9, 4.2);
-    txt(g, bad ? 'VIOLATION' : 'PLAUSIBLE', 204, 158, bad ? p.bad : p.accent, 10, { weight: 700 });
+    txt(g, bad ? 'FAIL' : 'PASS', 204, 158, bad ? p.bad : p.accent, 10, { weight: 700 });
     g.globalAlpha = 1;
   },
 };
@@ -1973,7 +1973,274 @@ const calamity: Figure = {
 /* ------------------------------------------------------------------ */
 /* engine                                                              */
 /* ------------------------------------------------------------------ */
-const FIGURES: Record<FigureKind, Figure> = { tricosmos, waldo, meme, compost, pcmde, vlce, dartvae, frea, sok, uav, uddessho, calamity };
+/* ------------------------------------------------------------------ */
+/* Hugging Face models: Cosmos3-Edge fine-tunes on DSERT-RoLL          */
+/* Layouts and numbers are from the public model cards.                */
+/* ------------------------------------------------------------------ */
+
+/** 4D radar tile: top half is distance, bottom half is relative speed. Forecast radar is drawn unsteady, because it is weak. */
+function radarTile(g: G, x: number, y: number, w: number, h: number, t: number, p: Pal, pred: boolean) {
+  g.save();
+  rr(g, x, y, w, h, 4);
+  g.clip();
+  g.fillStyle = '#04070a';
+  g.fillRect(x, y, w, h);
+  const hh = h / 2;
+  const jit = rng(31 + Math.floor(t * 6));
+  const wob = pred ? 9 : 1.2;
+  const dot = (u: number, v: number, near: number, still: boolean) => {
+    const px = x + u * w + (jit() - 0.5) * wob;
+    const py = v * hh + (jit() - 0.5) * wob * 0.4;
+    g.fillStyle = mix('#2b6cd9', '#fff1a8', near, 0.95);
+    g.fillRect(px, y + py, 3, 3);
+    // the car ahead keeps pace (about 0 m/s relative); standing objects come towards us
+    g.fillStyle = still ? 'rgba(255,93,143,0.95)' : 'rgba(143,211,255,0.95)';
+    g.fillRect(px, y + hh + py, 3, 3);
+  };
+  for (let k = 0; k < 6; k++) {
+    const d = Math.pow((k / 6 + t * 0.14) % 1, 2);
+    dot(0.5 - 0.46 * (0.15 + d), 0.45 + 0.4 * d, d, true);
+    dot(0.5 + 0.46 * (0.15 + d), 0.45 + 0.4 * d, d, true);
+  }
+  for (let i = 0; i < 5; i++) dot(0.56 + i * 0.025, 0.58 + (i % 2) * 0.08, 0.5, false);
+  g.strokeStyle = 'rgba(255,255,255,0.25)';
+  line(g, x, y + hh, x + w, y + hh);
+  if (pred) {
+    g.fillStyle = 'rgba(63,227,194,0.07)';
+    for (let yy = y; yy < y + h; yy += 3) g.fillRect(x, yy, w, 1);
+  }
+  g.restore();
+  rr(g, x, y, w, h, 4);
+  g.strokeStyle = pred ? rgba(p.accent, 0.7) : rgba(p.mute, 0.6);
+  g.stroke();
+  tag(g, '4D RADAR · DISTANCE', x + 3, y + 9, 'rgba(0,0,0,0.6)', '#e9eeec', 5.5);
+  tag(g, 'SPEED', x + 3, y + hh + 10, 'rgba(0,0,0,0.6)', '#e9eeec', 5.5);
+}
+
+/** a tile with no input: the unused fourth tile, or a sensor blacked out during training */
+function blackTile(g: G, x: number, y: number, w: number, h: number, label: string, color: string) {
+  rr(g, x, y, w, h, 4);
+  g.fillStyle = '#000';
+  g.fill();
+  g.strokeStyle = color;
+  g.stroke();
+  txt(g, label, x + w / 2, y + h / 2 + 2, 'rgba(255,255,255,0.5)', 6, { align: 'center' });
+}
+
+/** the 5 observed + 20 forecast frames along the bottom */
+function frameStrip(g: G, frame: number, p: Pal) {
+  const x0 = 10, x1 = 310, cw = (x1 - x0) / 25;
+  for (let i = 0; i < 25; i++) {
+    rr(g, x0 + i * cw + (i >= 5 ? 3 : 0) + 0.6, 162, cw - 1.8, 9, 1.5);
+    const c = i < 5 ? p.ink : p.accent;
+    g.fillStyle = rgba(c, i > frame ? 0.12 : i === frame || i < 5 ? 1 : 0.55);
+    g.fill();
+  }
+  txt(g, 'observed · 0.5 s', x0, 184, p.mute, 6.5);
+  txt(g, 'forecast · 2.0 s', x1, 184, p.accent, 6.5, { align: 'right' });
+}
+
+const cosmosTri: Figure = {
+  period: 9,
+  still: 7,
+  draw(g, t, p) {
+    const P = 9, T = t % P;
+    const wx = WEATHER[Math.floor(t / P) % WEATHER.length];
+    g.globalAlpha = env(T, P, 0.3, 0.4);
+    const frame = Math.min(24, Math.floor((T / (P - 1.5)) * 25));
+    const pred = frame >= 5;
+    roadTile(g, 10, 14, 92, 66, 'rgb', t, wx, p, pred);
+    roadTile(g, 106, 14, 92, 66, 'thermal', t, wx, p, pred);
+    roadTile(g, 10, 84, 92, 66, 'lidar', t, wx, p, pred);
+    blackTile(g, 106, 84, 92, 66, 'left black', rgba(p.mute, 0.4));
+
+    // this model against simply repeating the last observed frame
+    txt(g, 'VS. REPEATING THE', 210, 20, p.mute, 6.5);
+    txt(g, 'LAST FRAME', 210, 29, p.mute, 6.5);
+    const u = eo(seg(T, 2, 4));
+    const rows: [string, number, number, string, number, string][] = [
+      ['RGB PSNR ↑', 19.26, 21.93, 'dB', 30, p.c4],
+      ['Thermal PSNR ↑', 22.9, 25.39, 'dB', 30, p.c2],
+      ['LiDAR error ↓', 5.71, 4.26, 'm', 7, p.accent],
+    ];
+    rows.forEach(([n, base, ours, unit, max, c], i) => {
+      const y = 45 + i * 37;
+      txt(g, n, 210, y, rgba(p.ink, 0.9), 7, { font: 'sans', weight: 600 });
+      const bar = (yy: number, v: number, col: string) => {
+        rr(g, 210, yy, (v / max) * 66, 7, 2);
+        g.fillStyle = col;
+        g.fill();
+      };
+      bar(y + 4, base, rgba(p.mute, 0.7));
+      txt(g, base.toFixed(2), 310, y + 10, p.mute, 6.5, { align: 'right' });
+      bar(y + 14, lerp(base, ours, u), c);
+      txt(g, `${lerp(base, ours, u).toFixed(2)} ${unit}`, 310, y + 20, p.ink, 6.5, { align: 'right', weight: 700 });
+    });
+    frameStrip(g, frame, p);
+    g.globalAlpha = 1;
+  },
+};
+
+const cosmosFour: Figure = {
+  period: 8,
+  still: 6,
+  draw(g, t, p) {
+    const P = 8, T = t % P;
+    const loop = Math.floor(t / P);
+    const wx = WEATHER[loop % WEATHER.length];
+    // every other loop shows a training clip with one sensor blacked out
+    const training = loop % 2 === 1;
+    const drop = training ? [1, 3, 0, 2][((loop - 1) / 2) % 4] : -1;
+    g.globalAlpha = env(T, P, 0.3, 0.4);
+    const frame = Math.min(24, Math.floor((T / (P - 1.2)) * 25));
+    const pred = frame >= 5;
+    const cells: [number, number][] = [[10, 14], [109, 14], [10, 84], [109, 84]];
+    const modes = ['rgb', 'thermal', 'lidar'] as const;
+    cells.forEach(([x, y], i) => {
+      if (i === drop) blackTile(g, x, y, 95, 66, 'sensor missing', p.bad);
+      else if (i === 3) radarTile(g, x, y, 95, 66, t, p, pred);
+      else roadTile(g, x, y, 95, 66, modes[i], t, wx, p, pred);
+    });
+
+    if (training) {
+      txt(g, 'TRAINING CLIP', 216, 21, p.c2, 6.5, { weight: 700 });
+      txt(g, '20%', 216, 50, p.ink, 20, { font: 'sans', weight: 700 });
+      ['of clips lose one', 'sensor, so the model', 'learns to cope with', 'a missing tile.'].forEach((s, i) =>
+        txt(g, s, 216, 66 + i * 11, rgba(p.ink, 0.8), 7.5, { font: 'sans' }),
+      );
+    } else {
+      txt(g, 'VS. REPEATING', 216, 21, p.mute, 6.5);
+      txt(g, 'THE LAST FRAME', 216, 30, p.mute, 6.5);
+      const rows: [string, string, string][] = [
+        ['Camera', 'better', p.accent],
+        ['Thermal', 'better', p.accent],
+        ['LiDAR', 'mixed', p.c3],
+        ['Radar', 'worse', p.bad],
+      ];
+      rows.forEach(([n, v, c], i) => {
+        const a = eo(seg(T, 1.8 + i * 0.45, 2.3 + i * 0.45));
+        const y = 40 + i * 27;
+        rr(g, 216, y, 94, 21, 4);
+        g.fillStyle = rgba(c, 0.12 * a);
+        g.fill();
+        g.strokeStyle = rgba(c, 0.55 * a);
+        g.stroke();
+        txt(g, n, 222, y + 13.5, rgba(p.ink, 0.9), 7.5, { font: 'sans', weight: 600 });
+        txt(g, v, 304, y + 13.5, rgba(c, a), 7, { align: 'right', weight: 700 });
+      });
+    }
+    frameStrip(g, frame, p);
+    g.globalAlpha = 1;
+  },
+};
+
+/** Commands and the median share of the asked change that shows up in the forecast (model card, "follow changed actions?"). */
+const COMMANDS = [
+  { name: 'BRAKE', asked: '4 m/s²', share: 0.46, label: '46%', acc: -1, turn: 0 },
+  { name: 'SPEED UP', asked: '2 m/s²', share: 0.26, label: '26%', acc: 1, turn: 0 },
+  { name: 'TURN LEFT', asked: '0.17 rad/s', share: 0.01, label: '<1%', acc: 0, turn: 1 },
+];
+
+const cosmosAction: Figure = {
+  period: 7,
+  still: 5.5,
+  draw(g, t, p) {
+    const P = 7, T = t % P;
+    const loop = Math.floor(t / P);
+    const c = COMMANDS[loop % COMMANDS.length];
+    g.globalAlpha = env(T, P, 0.3, 0.4);
+
+    // 1. the plan, seen from above
+    txt(g, 'PLANNED MOVEMENT', 10, 16, p.mute, 6.5);
+    g.save();
+    rr(g, 10, 22, 84, 104, 5);
+    g.fillStyle = rgba(p.mute, 0.12);
+    g.fill();
+    g.strokeStyle = rgba(p.mute, 0.45);
+    g.stroke();
+    g.clip();
+    const grow = eio(seg(T, 0.4, 2));
+    const len = c.acc < 0 ? 42 : c.acc > 0 ? 82 : 70;
+    const N = 9;
+    let end = { x: 56, y: 104, a: 0 };
+    for (let i = 1; i <= N; i++) {
+      const k = i / N;
+      if (k > grow) break;
+      // step spacing shows the speed: closing up when braking, opening up when speeding up
+      const s = c.acc < 0 ? 1 - (1 - k) * (1 - k) : c.acc > 0 ? k * k * 0.6 + k * 0.4 : k;
+      end = { x: 56 - c.turn * 36 * s * s, y: 104 - len * s, a: -c.turn * 0.9 * s };
+      circle(g, end.x, end.y, 2);
+      g.fillStyle = rgba(p.c4, 0.4 + 0.6 * k);
+      g.fill();
+    }
+    g.save();
+    g.translate(56, 110);
+    rr(g, -6, -9, 12, 18, 3);
+    g.fillStyle = p.c4;
+    g.fill();
+    g.fillStyle = rgba(p.bg, 0.7);
+    g.fillRect(-4, -5, 8, 4);
+    g.restore();
+    g.restore();
+    txt(g, c.name, 10, 139, p.c4, 8, { weight: 700 });
+    txt(g, c.asked, 10, 149, rgba(p.ink, 0.8), 7);
+
+    // 2. movements enter the model together with the 5 observed frames
+    const pulse = seg(T, 1.6, 2.6);
+    rr(g, 112, 50, 58, 48, 6);
+    g.fillStyle = rgba(p.accent, 0.08 + 0.14 * Math.sin(Math.PI * pulse));
+    g.fill();
+    g.strokeStyle = rgba(p.accent, 0.6);
+    g.stroke();
+    txt(g, 'Cosmos3', 141, 71, p.ink, 8, { align: 'center', font: 'sans', weight: 700 });
+    txt(g, 'Edge', 141, 82, p.ink, 8, { align: 'center', font: 'sans', weight: 700 });
+    txt(g, '+ 5 real frames', 141, 109, p.mute, 6, { align: 'center' });
+    for (let i = 0; i < 4; i++) {
+      const u = (T * 0.8 + i / 4) % 1;
+      g.fillStyle = rgba(p.c4, Math.sin(Math.PI * u));
+      g.fillRect(lerp(95, 109, u), 73, 3, 3);
+      g.fillStyle = rgba(p.accent, Math.sin(Math.PI * u) * (T > 2 ? 1 : 0));
+      g.fillRect(lerp(171, 185, u), 73, 3, 3);
+    }
+
+    // 3. the forecast moves with only the followed share of the command
+    const pred = T > 2.2;
+    const d = Math.max(0, T - 2.2);
+    const move = 1.4 + T + c.acc * c.share * d * d * 0.18;
+    txt(g, pred ? 'FORECAST' : 'OBSERVED', 188, 16, pred ? p.accent : p.mute, 6.5, { weight: 600 });
+    roadTile(g, 188, 22, 122, 104, 'rgb', move, WEATHER[loop % WEATHER.length], p, pred);
+
+    // 4. asked against visible
+    txt(g, 'asked', 112, 139, p.mute, 6.5);
+    rr(g, 150, 133, 126, 7, 2);
+    g.fillStyle = rgba(p.c4, 0.75);
+    g.fill();
+    txt(g, '100%', 310, 139, p.mute, 6.5, { align: 'right' });
+    txt(g, 'visible', 112, 151, p.ink, 6.5, { weight: 600 });
+    rr(g, 150, 145, 126, 7, 2);
+    g.fillStyle = rgba(p.mute, 0.2);
+    g.fill();
+    const col = c.turn ? p.bad : p.accent;
+    rr(g, 150, 145, Math.max(1.5, 126 * c.share * eo(seg(T, 2.6, 4.4))), 7, 2);
+    g.fillStyle = col;
+    g.fill();
+    if (T > 3) txt(g, c.label, 310, 151, col, 7, { align: 'right', weight: 700 });
+
+    // the three commands in turn
+    COMMANDS.forEach((k, i) => {
+      const on = k === c;
+      rr(g, 10 + i * 102, 166, 96, 18, 9);
+      g.fillStyle = on ? rgba(p.c4, 0.18) : 'transparent';
+      g.fill();
+      g.strokeStyle = rgba(on ? p.c4 : p.mute, on ? 0.8 : 0.35);
+      g.stroke();
+      txt(g, k.name.toLowerCase(), 58 + i * 102, 177.5, on ? p.ink : p.mute, 7, { align: 'center' });
+    });
+    g.globalAlpha = 1;
+  },
+};
+
+const FIGURES: Record<FigureKind, Figure> = { cosmosTri, cosmosFour, cosmosAction, tricosmos, waldo, meme, compost, pcmde, vlce, dartvae, frea, sok, uav, uddessho, calamity };
 
 function palette(): Pal {
   const cs = getComputedStyle(document.documentElement);

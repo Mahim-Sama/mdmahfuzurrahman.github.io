@@ -1,6 +1,6 @@
 /**
  * Phone-only helpers. The controls are hidden on wider screens by global.css.
- *  - [data-rail="name"]: a swipe row; adds a "2 / 10" counter, progress bar and previous / next buttons.
+ *  - [data-rail="name"]: a sideways row (on every screen size with class="rail-wide"); adds a "2 / 10" counter, progress bar and previous / next buttons.
  *  - [data-more="3"]: a long list; shows the first 3 items and a "Show all" button.
  */
 function initRail(rail: HTMLElement) {
@@ -24,19 +24,26 @@ function initRail(rail: HTMLElement) {
   };
   const update = () => {
     const list = cards();
-    nav.hidden = list.length < 2;
+    const max = rail.scrollWidth - rail.clientWidth;
+    nav.hidden = list.length < 2 || max <= 4;
     if (nav.hidden) return;
     const i = current(list);
     pos.textContent = `${i + 1} / ${list.length}`;
     bar.style.transform = `scaleX(${(i + 1) / list.length})`;
-    prev.disabled = i === 0;
-    next.disabled = i === list.length - 1;
+    prev.disabled = rail.scrollLeft <= 4;
+    next.disabled = rail.scrollLeft >= max - 4;
   };
   const go = (step: number) => {
     const list = cards();
-    const to = list[Math.max(0, Math.min(list.length - 1, current(list) + step))];
+    // several cards can be in view at once, so step from the scroll position rather than the counter
+    const at = (c: HTMLElement) => c.offsetLeft - list[0].offsetLeft;
+    const to =
+      step > 0
+        ? list.find((c) => at(c) > rail.scrollLeft + 4)
+        : list.filter((c) => at(c) < rail.scrollLeft - 4).pop();
+    if (!to) return;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    rail.scrollTo({ left: to.offsetLeft - list[0].offsetLeft, behavior: reduced ? 'auto' : 'smooth' });
+    rail.scrollTo({ left: at(to), behavior: reduced ? 'auto' : 'smooth' });
   };
   prev.addEventListener('click', () => go(-1));
   next.addEventListener('click', () => go(1));
