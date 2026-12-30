@@ -2031,7 +2031,8 @@ export function initFigures(root: ParentNode = document) {
   const loop = (now: number) => {
     raf = 0;
     if (!visible.size) return;
-    visible.forEach((it) => render(it, (now - it.start) / 1000));
+    // a frame's timestamp can be slightly earlier than `start`; negative time would crash a figure and stop them all
+    visible.forEach((it) => render(it, Math.max(0, now - it.start) / 1000));
     raf = requestAnimationFrame(loop);
   };
 

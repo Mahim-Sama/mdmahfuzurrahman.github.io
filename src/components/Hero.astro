@@ -901,10 +901,30 @@ const objs = objLayout.flatMap((o, i) => {
       font-size: 0.55rem;
     }
     .stats {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
+      margin-top: 1.75rem;
+      padding-top: 1.25rem;
+    }
+    .stats > div {
       display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 1.5rem 2.5rem;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .stats dt {
+      font-size: 0.6rem;
+      letter-spacing: 0.06em;
+    }
+    .stats dd {
+      font-size: 2rem;
+    }
+    .stats dd span {
+      min-height: 2.8em;
+      font-size: 0.64rem;
+      line-height: 1.4;
+    }
+    .now {
+      margin-top: 1.5rem;
     }
     .now ul {
       grid-template-columns: 1fr;

@@ -220,8 +220,18 @@ import { profile, socials, contactEndpoint } from '../data/site';
     }
   }
   @media (max-width: 460px) {
+    .social-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 1rem;
+      margin-top: 1.5rem;
+    }
     .social-list a {
-      grid-template-columns: 1.6rem 1fr auto;
+      grid-template-columns: 1.4rem 1fr auto;
+      font-size: 0.9rem;
+    }
+    .form textarea {
+      height: 7rem;
     }
     .s-handle {
       display: none;

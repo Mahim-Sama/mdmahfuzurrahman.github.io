@@ -493,3 +493,116 @@ button {
   gap: 1rem;
   padding: 0.6rem 0.6rem 0.6rem 1rem;
 }
+
+/* ------------------------------------------------------------------ */
+/* Phones: swipe rows and "show all" lists (src/scripts/phone.ts)      */
+/* Add data-rail="name" to a list to make it a swipe row on phones, or  */
+/* data-more="3" to show only its first 3 items until tapped.           */
+/* ------------------------------------------------------------------ */
+.rail-nav,
+.more-btn {
+  display: none;
+}
+@media (max-width: 680px) {
+  html {
+    scroll-padding-top: 3.5rem;
+  }
+  .section {
+    padding-block: 3rem;
+  }
+  .section-head {
+    margin-bottom: 1.5rem;
+  }
+  .section .lede {
+    font-size: 1rem;
+  }
+  .chips {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .chips::-webkit-scrollbar {
+    display: none;
+  }
+  .chip {
+    flex: none;
+  }
+
+  main [data-rail][data-rail] {
+    --edge: var(--bleed, var(--gutter));
+    display: flex;
+    gap: 0.75rem;
+    margin-inline: calc(var(--edge) * -1);
+    padding: 4px var(--edge);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--edge);
+    scrollbar-width: none;
+  }
+  main [data-rail]::-webkit-scrollbar {
+    display: none;
+  }
+  /* 88% leaves the edge of the next card showing, which is the cue to swipe */
+  main [data-rail][data-rail] > * {
+    flex: 0 0 88%;
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+  main [data-rail][data-rail] > [hidden] {
+    display: none;
+  }
+  .js [data-rail] > [data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+
+  .rail-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.6rem;
+    color: var(--text-2);
+  }
+  .rail-nav[hidden] {
+    display: none;
+  }
+  .rail-bar {
+    flex: 1;
+    height: 2px;
+    margin-right: 0.5rem;
+    border-radius: 2px;
+    background: var(--line-strong);
+    overflow: hidden;
+  }
+  .rail-bar i {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transform-origin: 0 50%;
+    transition: transform 0.25s var(--ease);
+  }
+  .rail-nav button {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+  }
+  .rail-nav button:disabled {
+    opacity: 0.35;
+  }
+
+  .is-clipped > [data-extra] {
+    display: none !important;
+  }
+  .more-btn {
+    display: flex;
+    width: 100%;
+    margin-top: 0.8rem;
+  }
+}

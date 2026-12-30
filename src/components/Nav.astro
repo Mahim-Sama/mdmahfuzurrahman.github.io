@@ -193,6 +193,60 @@ const links = [
       display: none;
     }
   }
+
+  /* phones: the section links are always visible as a tab strip. Only the strip stays pinned; the logo row scrolls away. */
+  @media (max-width: 680px) {
+    .nav {
+      --row: 3.5rem;
+      top: calc(var(--row) * -1);
+    }
+    .nav-inner {
+      flex-wrap: wrap;
+      gap: 0;
+      height: auto;
+    }
+    .brand,
+    .nav-actions {
+      height: var(--row);
+    }
+    .nav-actions {
+      margin-left: auto;
+    }
+    .menu-btn {
+      display: none;
+    }
+    nav {
+      order: 3;
+      width: calc(100% + var(--gutter) * 2);
+      margin-inline: calc(var(--gutter) * -1);
+    }
+    .nav-links {
+      position: static;
+      flex-direction: row;
+      padding: 0.2rem calc(var(--gutter) - 0.6rem) 0.45rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      opacity: 1;
+      visibility: visible;
+      transform: none;
+    }
+    .nav-links::-webkit-scrollbar {
+      display: none;
+    }
+    .nav-links a {
+      padding: 0.55rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      white-space: nowrap;
+    }
+    .nav-links a.is-active {
+      color: var(--accent);
+    }
+  }
 </style>
 
 <script>
@@ -243,7 +297,14 @@ const links = [
       for (const e of entries) {
         if (!e.isIntersecting) continue;
         links.forEach((a) => a.classList.remove('is-active'));
-        links.get(e.target.id)?.classList.add('is-active');
+        const a = links.get(e.target.id);
+        a?.classList.add('is-active');
+        // phones: keep the current tab in view inside the strip
+        if (a && list.scrollWidth > list.clientWidth) {
+          const l = list.getBoundingClientRect();
+          const r = a.getBoundingClientRect();
+          list.scrollBy({ left: r.left + r.width / 2 - (l.left + l.width / 2) });
+        }
       }
     },
     { rootMargin: '-45% 0px -50% 0px' },

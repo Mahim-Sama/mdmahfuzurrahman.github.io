@@ -10,6 +10,7 @@ const { downloads } = Astro.props;
 
 const kinds = [
   { key: 'all', label: 'All' },
+  { key: 'model', label: 'Models' },
   { key: 'research', label: 'Research code' },
   { key: 'tool', label: 'Tools' },
   { key: 'learning', label: 'Learning' },
@@ -98,11 +99,11 @@ const sensors = ['RGB', 'Thermal', 'LiDAR'];
       </div>
     </div>
 
-    <ul class="projects" data-projects>
+    <ul class="projects" data-projects data-rail="projects">
       {
         projects.map((p) => (
           <li class:list={['project card', `k-${p.kind}`]} data-kind={p.kind} data-reveal>
-            <p class="project-kind mono">{p.kind === 'research' ? 'Research code' : p.kind === 'tool' ? 'Tool' : 'Learning'}</p>
+            <p class="project-kind mono">{p.kind === 'model' ? 'Model' : p.kind === 'research' ? 'Research code' : p.kind === 'tool' ? 'Tool' : 'Learning'}</p>
             <h4>{p.title}</h4>
             <ul class="tags" aria-label="Keywords">
               {p.tags.map((t) => (
@@ -362,6 +363,9 @@ const sensors = ['RGB', 'Thermal', 'LiDAR'];
       var(--bg-elev);
     transition: border-color 0.25s, transform 0.25s var(--ease), box-shadow 0.25s;
   }
+  .project.k-model {
+    --k: var(--fig-2);
+  }
   .project.k-tool {
     --k: var(--fig-4);
   }
@@ -456,8 +460,22 @@ const sensors = ['RGB', 'Thermal', 'LiDAR'];
     .projects {
       grid-template-columns: 1fr;
     }
-    .facts {
-      grid-template-columns: 1fr;
+    .facts div {
+      padding: 0.6rem 0.7rem;
+    }
+    .facts dd {
+      font-size: 0.84rem;
+    }
+  }
+  @media (max-width: 680px) {
+    .feature {
+      padding: 1.25rem;
+    }
+    .project {
+      padding: 1.2rem;
+    }
+    .proj-bar {
+      margin: 2.25rem 0 1rem;
     }
   }
 </style>

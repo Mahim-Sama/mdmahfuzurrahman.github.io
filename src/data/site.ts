@@ -171,16 +171,41 @@ export type Project = {
   blurb: string;
   tags: string[];
   links: { label: string; href: string }[];
-  kind: 'research' | 'tool' | 'learning';
+  kind: 'model' | 'research' | 'tool' | 'learning';
 };
 
 export const projects: Project[] = [
+  {
+    title: 'Cosmos3-Edge · three sensors',
+    blurb:
+      'From half a second of driving, forecasts the next two seconds of **RGB, thermal and LiDAR depth**. Beats repeating the last frame on **all six measures**, with mean LiDAR error down from 5.71 m to **4.26 m**. Released with Kishor Datta Gupta.',
+    tags: ['Cosmos3-Edge', 'Fine-tuning', 'DSERT-RoLL', '4B'],
+    links: [{ label: 'Hugging Face', href: 'https://huggingface.co/Miham-Sama/Cosmos3-Edge-DSERT-TriSensor-Forecast' }],
+    kind: 'model',
+  },
+  {
+    title: 'Cosmos3-Edge · four sensors',
+    blurb:
+      'Adds **4D radar** as a fourth tile beside RGB, thermal and LiDAR. Camera and thermal forecasts beat repeating the last frame; **radar is still the open problem**. Released with Kishor Datta Gupta.',
+    tags: ['Cosmos3-Edge', '4D radar', 'DSERT-RoLL', '4B'],
+    links: [{ label: 'Hugging Face', href: 'https://huggingface.co/Miham-Sama/Cosmos3-Edge-DSERT-FourSensor-Forecast' }],
+    kind: 'model',
+  },
+  {
+    title: 'Cosmos3-Edge · four sensors + actions',
+    blurb:
+      'Also takes **the car’s next movements** as input, which sharpens camera and thermal forecasts over the video-only version. It follows braking and acceleration only partly, and **turns barely at all**. Released with Kishor Datta Gupta.',
+    tags: ['Cosmos3-Edge', 'Action-conditioned', '4D radar', '4B'],
+    links: [{ label: 'Hugging Face', href: 'https://huggingface.co/Miham-Sama/Cosmos3-Edge-DSERT-FourSensor-Action-Forecast' }],
+    kind: 'model',
+  },
   {
     title: 'PCMDE',
     blurb:
       'Scores whether a synthetic image is **physically plausible**, not just on-caption. Detects parts with a detector plus **two VLMs**, checks them against **JSON physics rules**, then asks an **LLM for a verdict**.',
     tags: ['YOLOv12', 'Grounding DINO + SAM', 'DeepSeek-VL2', 'Pixtral'],
     links: [
+      { label: 'Live demo', href: 'https://huggingface.co/spaces/Miham-Sama/PCMDE' },
       { label: 'Code', href: 'https://github.com/Mahim-Sama/PCMDE' },
       { label: 'Paper', href: 'https://arxiv.org/abs/2511.15204' },
     ],

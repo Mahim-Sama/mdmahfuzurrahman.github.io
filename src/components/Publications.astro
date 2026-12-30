@@ -48,7 +48,7 @@ const position = (p: Publication) => lead(p) ?? `Author ${p.authors.indexOf(ME) 
       <span class="live" aria-hidden="true"></span>
       <h3 class="mono">Current focus · {profile.now}</h3>
     </div>
-    <div class="focus">
+    <div class="focus" data-rail="current papers">
       {
         featured.map((p) => (
           <article class="focus-card card" id={p.id} data-reveal>
@@ -112,7 +112,7 @@ const position = (p: Publication) => lead(p) ?? `Author ${p.authors.indexOf(ME) 
     </div>
 
     <div class="pubs-scroll" data-pubs-scroll tabindex="0" aria-label="Earlier papers, scrollable list">
-    <ol class="pubs" data-pubs>
+    <ol class="pubs" data-pubs data-rail="earlier papers">
       {
         earlier.map((p) => (
           <li class="pub" data-status={p.status} data-reveal>
@@ -491,6 +491,53 @@ const position = (p: Publication) => lead(p) ?? `Author ${p.authors.indexOf(ME) 
     }
     .pub-year {
       font-size: 1.4rem;
+    }
+  }
+
+  /* phones: papers become swipe cards (see [data-rail] in global.css), so the inner scroll box is switched off */
+  @media (max-width: 680px) {
+    .scholar {
+      gap: 0.8rem 1.5rem;
+      margin-bottom: 1.75rem;
+      padding: 1rem 1.1rem;
+    }
+    .focus-card {
+      scroll-margin-top: 0;
+    }
+    .focus-body {
+      padding: 0.9rem 1.1rem 1.1rem;
+    }
+    .list-head {
+      margin: 2.25rem 0 1rem;
+    }
+    .pubs-scroll {
+      max-height: none;
+      overflow: visible;
+      padding-right: 0;
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+    .scroll-hint {
+      display: none;
+    }
+    .pubs {
+      border-top: 0;
+    }
+    .pub {
+      grid-template-areas: 'fig' 'meta' 'body';
+      grid-template-rows: auto auto 1fr;
+      padding: 1rem;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--bg-elev);
+    }
+    .pub-body {
+      display: flex;
+      flex-direction: column;
+    }
+    .pub-body .pub-links {
+      margin-top: auto;
+      padding-top: 0.8rem;
     }
   }
 </style>

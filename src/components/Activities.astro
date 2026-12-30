@@ -25,7 +25,7 @@ const items = await Promise.all(
       <h2 class="h-display">Organising, competing, <em>reading</em>.</h2>
     </div>
 
-    <ol class="timeline">
+    <ol class="timeline" data-more="2" data-more-label="activities">
       {
         items.map((a) => (
           <li data-reveal>
@@ -148,7 +148,7 @@ const items = await Promise.all(
     }
     .timeline > li {
       grid-template-columns: 1fr;
-      padding-left: 1.6rem;
+      padding: 0 0 1.5rem 1.6rem;
     }
     .timeline > li::before {
       left: 0;

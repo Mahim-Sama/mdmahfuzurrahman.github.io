@@ -91,6 +91,9 @@ const ogImage = new URL(url('favicon/Logo.png'), Astro.site);
     </dialog>
 
     <script>
+      import { initPhone } from '../scripts/phone';
+      initPhone();
+
       // Reveal-on-scroll
       const io = new IntersectionObserver(
         (entries) => {

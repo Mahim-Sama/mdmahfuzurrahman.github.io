@@ -754,9 +754,34 @@ const ckpts = [
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
-  @media (max-width: 520px) {
+  @media (max-width: 680px) {
+    /* phones: skills flow side by side instead of one per line */
     .skills {
       grid-template-columns: 1fr;
+      gap: 0.7rem;
+      margin-top: 2rem;
+    }
+    .skill {
+      padding: 0.9rem 1rem 1rem;
+    }
+    .skill .mini-head {
+      margin-bottom: 0.65rem;
+    }
+    .skill ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 0.9rem;
+    }
+    .skill li {
+      gap: 0.4rem;
+      font-size: 0.86rem;
+    }
+    .ico {
+      width: 1.5rem;
+      height: 1.5rem;
+    }
+    .probe {
+      display: none;
     }
   }
 </style>

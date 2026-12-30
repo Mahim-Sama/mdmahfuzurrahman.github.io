@@ -306,6 +306,10 @@ is shown highlighted. Keep it to a few per paragraph.
 - **Images** go in `src/assets/`. The hero photo is `src/assets/portrait.jpg`; certificates are in `src/assets/certs/`.
 - **Skill logos:** most come from `simple-icons`. Ones it lacks (Kivy) are PNG stencils in `public/logos/`.
 
+**Phones:** add `data-rail="name"` to a list to make it a swipe row on phones, or `data-more="3"` to show its first 3
+items with a "Show all" button. Both live in `src/scripts/phone.ts` and the end of `global.css`; desktop is unaffected.
+Project tiles can be `kind: 'model' | 'research' | 'tool' | 'learning'`.
+
 **Research figures:** each paper picks an animation with `figure.kind`. To add one, write a new figure in
 `src/scripts/figures.ts` (a `draw(g, t, palette)` function on a 320×200 canvas) and register it in `FIGURES`.
 

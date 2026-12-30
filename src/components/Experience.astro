@@ -57,7 +57,7 @@ const since = (period: string) => {
             </div>
           </header>
 
-          <ol class="highlights" data-highlights>
+          <ol class="highlights" data-highlights data-rail="highlights">
             {job.highlights.map((h, i) => {
               const v = vizFor[h.title];
               return (
@@ -305,6 +305,19 @@ const since = (period: string) => {
     }
     .job-meta {
       justify-items: start;
+    }
+  }
+  @media (max-width: 680px) {
+    .job {
+      --bleed: 1.25rem;
+      padding: var(--bleed);
+      overflow: hidden;
+    }
+    .job-stack {
+      margin-top: 1rem;
+    }
+    .stack-hint {
+      display: none;
     }
   }
 </style>

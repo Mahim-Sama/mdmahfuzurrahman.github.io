@@ -57,7 +57,7 @@ const certs = await Promise.all(
           <h3 class="col-head mono">DeepLearning.AI short courses</h3>
           <span class="mono done">{shortCourses.length} completed</span>
         </div>
-        <ul class="course-list card">
+        <ul class="course-list card" data-more="3" data-more-label="courses">
           {
             shortCourses.map((c) => (
               <li>
@@ -194,12 +194,13 @@ const certs = await Promise.all(
   }
   @media (max-width: 480px) {
     .cert {
-      grid-template-columns: 1fr;
+      grid-template-columns: 7rem minmax(0, 1fr);
     }
-    .cert-thumb {
-      border-right: 0;
-      border-bottom: 1px solid var(--line);
-      aspect-ratio: 22 / 17;
+    .cert-body {
+      padding: 0.9rem 1rem;
+    }
+    .cert h4 {
+      font-size: 0.92rem;
     }
   }
 </style>
