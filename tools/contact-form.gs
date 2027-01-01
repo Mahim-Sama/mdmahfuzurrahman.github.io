@@ -55,6 +55,11 @@ function doPost(e) {
   }
 }
 
+/** Run once from the editor: asks for the e-mail permission and sends a test message. */
+function testEmail() {
+  MailApp.sendEmail(NOTIFY_EMAIL, 'Website contact form test', 'E-mail notifications are working.');
+}
+
 /** Lets you open the /exec URL in a browser to check the deployment is public. */
 function doGet() {
   return json({ result: 'ok', message: 'Contact endpoint is live. Send a POST to submit.' });
